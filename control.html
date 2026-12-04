@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Presenter controls</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#15181b">
+  <style>
+    :root { --bg:#15181b; --card:#1d2125; --line:#2e343a; --ink:#e9e7e2; --muted:#a3a9b1; --accent:#7cc2c6; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { min-height: 100dvh; display: flex; flex-direction: column; padding: max(.8rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); gap: .8rem; user-select: none; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+    .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dot { width: .6rem; height: .6rem; border-radius: 50%; background: #e0b04a; flex: none; }
+    .dot.ok { background: #5fd18a; }
+    .join { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; font-size: .92rem; color: var(--muted); }
+    .join b { color: var(--ink); }
+    .code { font-size: 1.6rem; letter-spacing: .25em; color: var(--accent); font-weight: 700; }
+    .now { flex: 1; min-height: 0; display: grid; place-items: center; background: #000; border-radius: 14px; overflow: hidden; position: relative; }
+    .now canvas { display: block; }
+    .next { display: flex; align-items: center; gap: .7rem; color: var(--muted); font-size: .85rem; }
+    .next canvas { border-radius: 6px; background: #000; }
+    .counter { text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+    .counter b { color: var(--ink); font-size: 1.2rem; }
+    .buttons { display: grid; grid-template-columns: 1fr 2fr; gap: .7rem; }
+    .buttons button { font: inherit; font-size: 1.2rem; font-weight: 700; padding: 1.3rem 0; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+    .buttons button.primary { background: var(--accent); color: #082224; border-color: var(--accent); }
+    .buttons button:active { transform: scale(.98); }
+    .buttons button:disabled { opacity: .35; }
+    .msg { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+    .msg a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div id="app" style="display:none">
+    <div class="top">
+      <div class="title" id="title"></div>
+      <span class="dot" id="dot" title="Connection"></span>
+    </div>
+    <div class="join">
+      On the classroom computer, open <b>syhuseynov.vercel.app/show</b> and type:
+      <div class="code" id="code"></div>
+    </div>
+    <div class="now" id="nowBox"><canvas id="now"></canvas></div>
+    <div class="next"><canvas id="next"></canvas><span id="nextLabel">Next slide</span></div>
+    <div class="counter">Slide <b id="num">1</b> of <span id="total">…</span></div>
+    <div class="buttons">
+      <button id="prev" aria-label="Previous slide">◀ Back</button>
+      <button id="fwd" class="primary" aria-label="Next slide">Next ▶</button>
+    </div>
+  </div>
+  <div class="msg" id="msg">Loading…</div>
+
+  <script type="module">
+    import { loadDeck, drawPage, api } from "/present-lib.js";
+
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const code = (params.get("r") || "").toUpperCase();
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("present:" + code) || "{}"); } catch {}
+    const key = new URLSearchParams(location.hash.slice(1)).get("k") || saved.key;
+
+    if (!/^[A-Z2-9]{5}$/.test(code) || !key) {
+      $("msg").innerHTML = 'This controller link is missing its code. <a href="/presentations">Start a presentation</a> from the Presentations page.';
+      throw new Error("no room");
+    }
+
+    let room;
+    try {
+      room = await api("GET", null, "?code=" + code);
+    } catch (e) {
+      if (saved.deck) room = { deck: saved.deck, title: saved.title, slide: saved.slide || 1 };
+      else { $("msg").innerHTML = 'This presentation has ended. <a href="/presentations">Start a new one</a>.'; throw e; }
+    }
+
+    const pdf = await loadDeck(room.deck);
+    const total = pdf.numPages;
+    let slide = Math.min(room.slide || 1, total);
+
+    function remember() {
+      try { localStorage.setItem("present:" + code, JSON.stringify({ key, deck: room.deck, title: room.title, slide })); } catch {}
+    }
+    history.replaceState(null, "", location.pathname + location.search); // hide the key from the address bar
+    remember();
+
+    $("msg").hidden = true;
+    $("app").style.display = "contents";
+    $("title").textContent = room.title || "Presentation";
+    $("code").textContent = code;
+    $("total").textContent = total;
+
+    async function draw() {
+      $("num").textContent = slide;
+      $("prev").disabled = slide <= 1;
+      $("fwd").disabled = slide >= total;
+      const box = $("nowBox");
+      await drawPage(pdf, slide, $("now"), box.clientWidth, box.clientHeight);
+      if (slide < total) {
+        $("next").hidden = false;
+        $("nextLabel").textContent = "Next: slide " + (slide + 1);
+        await drawPage(pdf, slide + 1, $("next"), 110, 70);
+      } else {
+        $("next").hidden = true;
+        $("nextLabel").textContent = "Last slide";
+      }
+    }
+
+    // Send the slide number; only the latest one matters
+    let sending = false, pending = false;
+    async function send() {
+      if (sending) { pending = true; return; }
+      sending = true;
+      try {
+        await api("POST", { action: "set", code, key, slide, total, deck: room.deck, title: room.title });
+        $("dot").classList.add("ok");
+      } catch {
+        $("dot").classList.remove("ok");
+        setTimeout(send, 1500);
+      }
+      sending = false;
+      if (pending) { pending = false; send(); }
+    }
+
+    function go(n) {
+      n = Math.min(Math.max(1, n), total);
+      if (n === slide) return;
+      slide = n;
+      remember();
+      send();
+      draw();
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+
+    $("fwd").addEventListener("click", () => go(slide + 1));
+    $("prev").addEventListener("click", () => go(slide - 1));
+    addEventListener("keydown", (e) => {
+      if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(slide + 1); }
+      if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(slide - 1); }
+    });
+
+    // Swipe left/right on the slide
+    let x0 = null;
+    $("nowBox").addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    $("nowBox").addEventListener("touchend", (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) go(slide + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+
+    addEventListener("resize", draw);
+
+    // Keep the room alive and tell the screen the slide count
+    send();
+    setInterval(send, 60_000);
+
+    // Stop the phone from sleeping while presenting, where the browser allows it
+    async function keepAwake() { try { await navigator.wakeLock?.request("screen"); } catch {} }
+    keepAwake();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { keepAwake(); send(); } });
+
+    await draw();
+  </script>
+</body>
+</html>

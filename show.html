@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presentation screen</title>
+  <meta name="robots" content="noindex">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #eee; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+    #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+    #slide { display: block; box-shadow: 0 0 40px rgba(0,0,0,.6); }
+    .panel { position: fixed; inset: 0; display: grid; place-items: center; background: #111; z-index: 5; }
+    .box { text-align: center; padding: 2rem; }
+    .box h1 { font-weight: 600; font-size: 1.6rem; margin: 0 0 .5rem; }
+    .box p { color: #aaa; margin: 0 0 1.5rem; }
+    #code { font-size: 2.4rem; letter-spacing: .4em; text-transform: uppercase; text-align: center; width: 9ch; padding: .3rem .4rem .3rem .8rem; border-radius: 12px; border: 2px solid #444; background: #000; color: #fff; }
+    button { font: inherit; font-size: 1.05rem; padding: .7rem 1.4rem; border-radius: 10px; border: 0; background: #7cc2c6; color: #082224; font-weight: 600; cursor: pointer; margin-top: 1rem; }
+    #err { color: #ff9b9b; min-height: 1.4em; margin-top: .8rem; }
+    #status { position: fixed; left: 1rem; bottom: .8rem; font-size: .85rem; color: #777; z-index: 3; transition: opacity .4s; }
+    #fs { position: fixed; right: 1rem; bottom: .8rem; z-index: 3; margin: 0; font-size: .85rem; padding: .45rem .8rem; background: #222; color: #ccc; transition: opacity .4s; }
+    body.idle #status, body.idle #fs { opacity: 0; }
+    body.idle { cursor: none; }
+  </style>
+</head>
+<body>
+  <div id="stage"><canvas id="slide"></canvas></div>
+
+  <div class="panel" id="join">
+    <form class="box" id="joinForm">
+      <h1>Presentation screen</h1>
+      <p>Type the code shown on the presenter's phone.</p>
+      <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" autofocus>
+      <div><button type="submit">Connect</button></div>
+      <div id="err"></div>
+    </form>
+  </div>
+
+  <div id="status"></div>
+  <button id="fs" hidden>Full screen</button>
+
+  <script type="module">
+    import { loadDeck, drawPage, api } from "/present-lib.js";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("slide");
+    let room = null, pdf = null, deck = null, shown = 0, lastV = 0, failures = 0;
+
+    function setStatus(t) { $("status").textContent = t; }
+
+    async function render(n) {
+      if (!pdf) return;
+      shown = n;
+      await drawPage(pdf, n, canvas, innerWidth, innerHeight);
+    }
+
+    async function poll() {
+      try {
+        const s = await api("GET", null, "?code=" + room);
+        failures = 0;
+        if (s.deck !== deck) {
+          deck = s.deck;
+          setStatus("Loading slides…");
+          pdf = await loadDeck(deck);
+          shown = 0;
+        }
+        if (s.v !== lastV || s.slide !== shown) {
+          lastV = s.v;
+          await render(s.slide);
+        }
+        setStatus(`Room ${room} · slide ${s.slide} of ${pdf ? pdf.numPages : "?"}`);
+      } catch (e) {
+        failures++;
+        if (e.status === 404 && !pdf) {
+          stop();
+          $("join").hidden = false;
+          $("err").textContent = "No presentation with that code. Check the code and try again.";
+          return;
+        }
+        if (failures > 3) setStatus("Connection lost, retrying…");
+      }
+      timer = setTimeout(poll, 600);
+    }
+    let timer = null;
+    function stop() { clearTimeout(timer); timer = null; }
+
+    function start(code) {
+      room = code.toUpperCase();
+      history.replaceState(null, "", "/show?r=" + room);
+      $("join").hidden = true;
+      $("fs").hidden = !document.fullscreenEnabled;
+      setStatus("Connecting…");
+      stop();
+      poll();
+    }
+
+    $("joinForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const c = $("code").value.trim();
+      if (!/^[A-Za-z2-9]{5}$/.test(c)) { $("err").textContent = "The code has 5 characters."; return; }
+      $("err").textContent = "";
+      start(c);
+    });
+
+    $("fs").addEventListener("click", () => document.documentElement.requestFullscreen().catch(() => {}));
+    addEventListener("dblclick", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (document.fullscreenEnabled) document.documentElement.requestFullscreen().catch(() => {});
+    });
+    addEventListener("resize", () => { if (shown) render(shown); });
+
+    // Hide the cursor and buttons when the mouse is still
+    let idle;
+    function wake() { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2500); }
+    addEventListener("mousemove", wake); wake();
+
+    const r = new URLSearchParams(location.search).get("r");
+    if (r && /^[A-Za-z2-9]{5}$/.test(r)) start(r);
+  </script>
+</body>
+</html>

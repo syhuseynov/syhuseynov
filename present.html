@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Present · Sema Yıldız Huseynov</title>
+  <meta name="description" content="Talks and workshop slides.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/presentations" aria-current="page">Presentations</a></li>
+        <li><a href="/student-materials">Student Materials</a></li>
+        <li><a href="/teacher-tools">Teacher Tools</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head">
+      <h1>Present</h1>
+      <p>Show a presentation on the classroom computer and change slides from your phone.</p>
+    </section>
+    <div id="pick" class="items"></div>
+    <div class="card" style="margin-bottom:3rem">
+      <h3>How it works</h3>
+      <ol style="margin:0;padding-left:1.2rem;color:var(--muted)">
+        <li>On your phone, open this page and tap <b>Present</b> next to a deck.</li>
+        <li>On the classroom computer, go to <b>syhuseynov.vercel.app/show</b> and type the 5-letter code from your phone.</li>
+        <li>Use the big buttons on your phone (or swipe) to move through the slides. Double-click the classroom screen for full screen.</li>
+      </ol>
+    </div>
+    <script type="module">
+      import { api } from "/present-lib.js";
+      const decks = (ARCHIVE.presentations || []).filter(d => d.slides);
+      const box = document.getElementById("pick");
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      if (!decks.length) box.innerHTML = '<div class="empty">No slide decks yet. Add a PDF to a presentation in archive.js with a "slides" line.</div>';
+      else box.innerHTML = decks.map((d, i) => `<article class="item">
+          <h3>${esc(d.title)}</h3>
+          ${d.date ? `<div class="meta">${esc(d.date)}</div>` : ""}
+          ${d.description ? `<p>${esc(d.description)}</p>` : ""}
+          <button class="chip present-btn" data-i="${i}" style="margin-top:.7rem;background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:600">▶ Present</button>
+        </article>`).join("");
+      box.addEventListener("click", async e => {
+        const b = e.target.closest(".present-btn"); if (!b) return;
+        const d = decks[+b.dataset.i];
+        b.disabled = true; b.textContent = "Starting…";
+        try {
+          const r = await api("POST", { action: "create", deck: d.slides, title: d.title });
+          try { localStorage.setItem("present:" + r.code, JSON.stringify({ key: r.key, deck: d.slides, title: d.title, slide: 1 })); } catch {}
+          location.href = "/control?r=" + r.code + "#k=" + r.key;
+        } catch {
+          b.disabled = false; b.textContent = "Couldn't start, try again";
+        }
+      });
+      const want = new URLSearchParams(location.search).get("deck");
+      if (want) { const i = decks.findIndex(d => d.slides === want); if (i >= 0) box.querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:"center"}); }
+    </script>
+  </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a></div>
+  </footer>
+  <script src="/archive.js"></script>
+</body>
+</html>

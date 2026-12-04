@@ -9,7 +9,8 @@
     link: "https://...",            // a web link, or a file you upload, e.g. "files/unit3-quiz.pdf"
     date: "2026-12",                // any format you like
     description: "One or two lines about it.",
-    tags: ["B1", "Writing"]         // used for the filter buttons
+    tags: ["B1", "Writing"],        // used for the filter buttons
+    slides: "files/slides/my-talk.pdf"  // Presentations only: a PDF you can present from your phone
   },
 
   Newest items can go at the top of each list.
@@ -28,6 +29,13 @@ const ARCHIVE = {
 
   "presentations": [
     // Conference talks, workshops, seminar slides.
+    {
+      title: "Sample deck (test the phone controls)",
+      date: "2026-12",
+      description: "A short test deck. Replace it with your own slides.",
+      slides: "files/slides/sample.pdf",
+      tags: ["Sample"]
+    }
   ],
 
   "student-materials": [
@@ -115,6 +123,8 @@ const ARCHIVE = {
         ${i.description ? `<p>${esc(i.description)}</p>` : ""}
         ${(i.tags || []).length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
         ${i.link ? `<a class="open" href="${esc(i.link)}"${target}>Open →</a>` : ""}
+        ${i.slides ? `<a class="open" href="/${esc(i.slides.replace(/^\//, ""))}" target="_blank" rel="noopener">View slides →</a>
+        <a class="open" style="margin-left:1rem" href="/present?deck=${encodeURIComponent(i.slides)}">▶ Present</a>` : ""}
       </article>`;
     }).join("");
   }
