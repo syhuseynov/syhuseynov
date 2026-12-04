@@ -39,11 +39,11 @@ const ARCHIVE = {
   "presentations": [
     // Conference talks, workshops, seminar slides.
     {
-      title: "Sample deck (test the phone controls)",
-      date: "2026-12",
-      description: "A short test deck. Replace it with your own slides.",
-      slides: "files/slides/sample.pdf",
-      tags: ["Sample"]
+      title: "UNED: Uygulama Modeli, Açıklık ve Sürdürülebilirlik",
+      date: "Aralık 2026",
+      description: "İspanya'nın uzaktan eğitim üniversitesi UNED'in uygulama modeli, açıklığı ve sürdürülebilirliği; Anadolu Üniversitesi Açıköğretim Sistemi ile karşılaştırma. Uzaktan Eğitim Doktora Programı.",
+      slides: "files/slides/uned-model.pdf",
+      tags: ["Uzaktan eğitim", "Açık üniversiteler"]
     }
   ],
 
