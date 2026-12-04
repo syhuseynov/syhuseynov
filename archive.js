@@ -1,0 +1,123 @@
+/*
+  ARCHIVE CONTENT
+  ---------------
+  To add something, copy an example block, paste it inside the right list,
+  and fill it in. Only "title" is required. Everything else is optional.
+
+  {
+    title: "Name of the item",
+    link: "https://...",            // a web link, or a file you upload, e.g. "files/unit3-quiz.pdf"
+    date: "2026-12",                // any format you like
+    description: "One or two lines about it.",
+    tags: ["B1", "Writing"]         // used for the filter buttons
+  },
+
+  Newest items can go at the top of each list.
+*/
+
+const ARCHIVE = {
+  "distance-learning": [
+    // Papers, chapters, talks and notes on open and distance learning.
+    {
+      title: "ORCID profile",
+      link: "https://orcid.org/0000-0003-3479-3195",
+      description: "Full list of my publications.",
+      tags: ["Publications"]
+    }
+  ],
+
+  "presentations": [
+    // Conference talks, workshops, seminar slides.
+  ],
+
+  "student-materials": [
+    // Worksheets, quizzes, listening tasks, writing guides for students.
+  ],
+
+  "teacher-tools": [
+    // Prompts, templates, apps and tools for other teachers.
+  ]
+};
+
+/* ---- No need to edit below this line ---- */
+
+(function () {
+  // Mobile menu
+  const toggle = document.querySelector(".menu-toggle");
+  const nav = document.querySelector("nav");
+  if (toggle && nav) {
+    toggle.addEventListener("click", () => {
+      const open = nav.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open);
+    });
+  }
+
+  const list = document.getElementById("items");
+  if (!list) return;
+
+  const items = ARCHIVE[list.dataset.section] || [];
+  const search = document.getElementById("search");
+  const chipsBox = document.getElementById("chips");
+  let activeTag = null;
+
+  const tags = [...new Set(items.flatMap(i => i.tags || []))].sort();
+  if (chipsBox) {
+    if (tags.length < 2) chipsBox.remove();
+    else {
+      ["All", ...tags].forEach(t => {
+        const b = document.createElement("button");
+        b.className = "chip";
+        b.textContent = t;
+        b.setAttribute("aria-pressed", t === "All");
+        b.addEventListener("click", () => {
+          activeTag = t === "All" ? null : t;
+          chipsBox.querySelectorAll(".chip").forEach(c =>
+            c.setAttribute("aria-pressed", c === b));
+          render();
+        });
+        chipsBox.appendChild(b);
+      });
+    }
+  }
+  if (search && items.length < 4) search.remove();
+  else if (search) search.addEventListener("input", render);
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function render() {
+    const q = (search && document.body.contains(search) ? search.value : "").trim().toLowerCase();
+    const shown = items.filter(i => {
+      if (activeTag && !(i.tags || []).includes(activeTag)) return false;
+      if (!q) return true;
+      return [i.title, i.description, ...(i.tags || [])].join(" ").toLowerCase().includes(q);
+    });
+
+    if (!items.length) {
+      list.innerHTML = '<div class="empty">Nothing here yet. New items will show up here.</div>';
+      return;
+    }
+    if (!shown.length) {
+      list.innerHTML = '<div class="empty">No matches.</div>';
+      return;
+    }
+
+    list.innerHTML = shown.map(i => {
+      const ext = i.link && /^https?:/.test(i.link);
+      const target = ext ? ' target="_blank" rel="noopener"' : "";
+      const title = i.link
+        ? `<a href="${esc(i.link)}"${target}>${esc(i.title)}</a>`
+        : esc(i.title);
+      return `<article class="item">
+        <h3>${title}</h3>
+        ${i.date ? `<div class="meta">${esc(i.date)}</div>` : ""}
+        ${i.description ? `<p>${esc(i.description)}</p>` : ""}
+        ${(i.tags || []).length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+        ${i.link ? `<a class="open" href="${esc(i.link)}"${target}>Open →</a>` : ""}
+      </article>`;
+    }).join("");
+  }
+
+  render();
+})();

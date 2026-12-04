@@ -4,29 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sema Yıldız Huseynov</title>
-  <style>
-    :root { color-scheme: light dark; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: #f6f5f1;
-      color: #1f1f1f;
-    }
-    @media (prefers-color-scheme: dark) {
-      body { background: #161616; color: #eaeaea; }
-    }
-    main { max-width: 36rem; padding: 2rem; }
-    h1 { font-size: 2rem; margin: 0 0 .5rem; }
-    p { line-height: 1.6; margin: 0 0 1rem; }
-  </style>
+  <meta name="description" content="Teaching, research and materials by Sema Yıldız Huseynov.">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <main>
-    <h1>Hello 👋</h1>
-    <p>This site is live on Vercel. Replace this page with your own content.</p>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/" aria-current="page">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/presentations">Presentations</a></li>
+        <li><a href="/student-materials">Student Materials</a></li>
+        <li><a href="/teacher-tools">Teacher Tools</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head">
+      <h1>Teaching, research and everything in between.</h1>
+      <p>I teach English and study distance education. This is where I keep my work: papers, talks, classroom materials and the tools I use.</p>
+    </section>
+    <div class="tiles">
+      <a class="tile" href="/about"><span class="icon">👋</span><h2>About me</h2><p>Who I am, where I teach and what I research.</p><span class="go">Read more →</span></a>
+      <a class="tile" href="/distance-learning"><span class="icon">🌍</span><h2>Distance Learning</h2><p>Papers, chapters and notes on open and distance education.</p><span class="go">Browse →</span></a>
+      <a class="tile" href="/presentations"><span class="icon">🎤</span><h2>Presentations</h2><p>Slides and recordings from talks and workshops.</p><span class="go">Browse →</span></a>
+      <a class="tile" href="/student-materials"><span class="icon">📚</span><h2>Student Materials</h2><p>Worksheets, quizzes and practice for my students.</p><span class="go">Browse →</span></a>
+      <a class="tile" href="/teacher-tools"><span class="icon">🧰</span><h2>Teacher Tools</h2><p>Prompts, templates and apps other teachers can use.</p><span class="go">Browse →</span></a>
+    </div>
   </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a></div>
+  </footer>
+  <script src="/archive.js"></script>
 </body>
 </html>
