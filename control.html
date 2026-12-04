@@ -19,10 +19,15 @@
     .join { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; font-size: .92rem; color: var(--muted); }
     .join b { color: var(--ink); }
     .code { font-size: 1.6rem; letter-spacing: .25em; color: var(--accent); font-weight: 700; }
-    .now { flex: 1; min-height: 0; display: grid; place-items: center; background: #000; border-radius: 14px; overflow: hidden; position: relative; }
+    .now { flex: 0 0 auto; height: 30dvh; min-height: 140px; display: grid; place-items: center; background: #000; border-radius: 14px; overflow: hidden; position: relative; }
     .now canvas { display: block; }
     .next { display: flex; align-items: center; gap: .7rem; color: var(--muted); font-size: .85rem; }
     .next canvas { border-radius: 6px; background: #000; }
+    .notes-wrap { flex: 1; min-height: 7rem; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .notes-head { display: flex; justify-content: space-between; align-items: center; padding: .45rem .8rem; border-bottom: 1px solid var(--line); font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .notes-head button { font: inherit; font-size: .85rem; text-transform: none; letter-spacing: 0; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: .15rem .55rem; cursor: pointer; }
+    .notes { flex: 1; overflow-y: auto; padding: .7rem .9rem; font-size: var(--notes-size, 1.15rem); line-height: 1.5; white-space: pre-wrap; user-select: text; }
+    .notes.empty { color: var(--muted); font-style: italic; font-size: .95rem; }
     .counter { text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
     .counter b { color: var(--ink); font-size: 1.2rem; }
     .buttons { display: grid; grid-template-columns: 1fr 2fr; gap: .7rem; }
@@ -46,6 +51,10 @@
     </div>
     <div class="now" id="nowBox"><canvas id="now"></canvas></div>
     <div class="next"><canvas id="next"></canvas><span id="nextLabel">Next slide</span></div>
+    <div class="notes-wrap">
+      <div class="notes-head"><span>Notes</span><button id="textSize" aria-label="Change notes text size">A+</button></div>
+      <div class="notes" id="notes"></div>
+    </div>
     <div class="counter">Slide <b id="num">1</b> of <span id="total">…</span></div>
     <div class="buttons">
       <button id="prev" aria-label="Previous slide">◀ Back</button>
@@ -78,6 +87,25 @@
     }
 
     const pdf = await loadDeck(room.deck);
+
+    // Notes live in a text file next to the PDF: same name, ending in .notes.txt
+    // Slides are separated by a line with three dashes: ---
+    let notes = [];
+    try {
+      const notesUrl = "/" + room.deck.replace(/^\//, "").replace(/\.pdf$/i, ".notes.txt");
+      const r = await fetch(notesUrl, { cache: "no-store" });
+      if (r.ok) notes = (await r.text()).replace(/\r/g, "").split(/^[ \t]*---[ \t]*$/m).map((t) => t.trim());
+    } catch {}
+
+    const sizes = ["1rem", "1.15rem", "1.35rem", "1.6rem"];
+    let sizeIdx = +(localStorage.getItem("present:notes-size") ?? 1) || 0;
+    function applySize() { document.documentElement.style.setProperty("--notes-size", sizes[sizeIdx]); }
+    applySize();
+    $("textSize").addEventListener("click", () => {
+      sizeIdx = (sizeIdx + 1) % sizes.length;
+      try { localStorage.setItem("present:notes-size", sizeIdx); } catch {}
+      applySize();
+    });
     const total = pdf.numPages;
     let slide = Math.min(room.slide || 1, total);
 
@@ -97,6 +125,10 @@
       $("num").textContent = slide;
       $("prev").disabled = slide <= 1;
       $("fwd").disabled = slide >= total;
+      const note = notes[slide - 1] || "";
+      $("notes").textContent = note || (notes.length ? "No notes for this slide." : "No notes for this deck yet.");
+      $("notes").classList.toggle("empty", !note);
+      $("notes").scrollTop = 0;
       const box = $("nowBox");
       await drawPage(pdf, slide, $("now"), box.clientWidth, box.clientHeight);
       if (slide < total) {

@@ -13,6 +13,15 @@
     slides: "files/slides/my-talk.pdf"  // Presentations only: a PDF you can present from your phone
   },
 
+  Presenter notes: put a text file next to the PDF with the same name,
+  ending in .notes.txt (e.g. files/slides/my-talk.notes.txt).
+  Write the notes for each slide in order, with a line of three dashes
+  between slides:
+
+    Notes for slide 1
+    ---
+    Notes for slide 2
+
   Newest items can go at the top of each list.
 */
 
