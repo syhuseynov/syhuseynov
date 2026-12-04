@@ -49,6 +49,13 @@ const ARCHIVE = {
 
   "student-materials": [
     // Worksheets, quizzes, listening tasks, writing guides for students.
+    // For a quiz, link to "/quiz?id=QUIZ-ID" (quizzes are written in api/_quizzes.js).
+    {
+      title: "B1 Quiz: Past Simple or Present Perfect?",
+      link: "/quiz?id=b1-past-tenses",
+      description: "Six short questions. Write your name, answer, and send. You'll see your score right away.",
+      tags: ["Quiz", "B1", "Grammar"]
+    }
   ],
 
   "teacher-tools": [

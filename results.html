@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz results · Sema Yıldız Huseynov</title>
+  <meta name="description" content="Materials for English students.">
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+    .quiz { max-width: 720px; padding-bottom: 3rem; }
+    .q { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.2rem; margin-bottom: .9rem; }
+    .q .num { color: var(--accent); font-weight: 700; font-size: .85rem; }
+    .q p { margin: .2rem 0 .7rem; font-size: 1.05rem; }
+    .q label.opt { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem .6rem; border-radius: 10px; cursor: pointer; }
+    .q label.opt:hover { background: var(--accent-soft); }
+    .q input[type=radio] { margin-top: .3rem; accent-color: var(--accent); }
+    .q textarea, .namebox input { width: 100%; font: inherit; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    .q textarea { min-height: 3.2rem; resize: vertical; }
+    .q.right { border-color: #3a9d68; } .q.wrong { border-color: #c95b5b; }
+    .q .verdict { font-size: .88rem; font-weight: 600; margin-top: .5rem; }
+    .q.right .verdict { color: #3a9d68; } .q.wrong .verdict { color: #c95b5b; }
+    .namebox { background: var(--accent-soft); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
+    .namebox label { font-weight: 600; display: block; margin-bottom: .4rem; }
+    .btn { font: inherit; font-weight: 700; font-size: 1.05rem; background: var(--accent); color: var(--paper); border: 0; border-radius: 12px; padding: .8rem 1.6rem; cursor: pointer; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.ghost { background: none; color: var(--accent); border: 1px solid var(--accent); font-size: .92rem; padding: .5rem 1rem; }
+    .result { background: var(--paper); border: 2px solid var(--accent); border-radius: var(--radius); padding: 1.4rem; margin-bottom: 1.2rem; text-align: center; }
+    .result .big { font-family: var(--serif); font-size: 2.6rem; color: var(--accent); }
+    .err { color: #c95b5b; margin: .6rem 0; min-height: 1.3em; }
+    table.res { width: 100%; border-collapse: collapse; font-size: .9rem; background: var(--paper); }
+    table.res th, table.res td { border: 1px solid var(--line); padding: .45rem .55rem; text-align: left; vertical-align: top; }
+    table.res th { background: var(--accent-soft); position: sticky; top: 0; }
+    table.res td.ok { background: rgba(58,157,104,.12); } table.res td.no { background: rgba(201,91,91,.12); } table.res td.manual { background: rgba(224,176,74,.14); }
+    .tablewrap { overflow: auto; max-height: 70vh; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 1rem; }
+    .row-actions button { font: inherit; font-size: .8rem; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px; padding: .1rem .45rem; cursor: pointer; }
+    .bar2 { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 1rem; }
+    .bar2 select, .bar2 input { font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+    .stats { color: var(--muted); font-size: .92rem; }
+  </style>
+  <meta name="robots" content="noindex">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/presentations">Presentations</a></li>
+        <li><a href="/student-materials">Student Materials</a></li>
+        <li><a href="/teacher-tools">Teacher Tools</a></li>
+        <li><a class="nav-screen" href="/show">🖥 Classroom screen</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head">
+      <h1>Quiz results</h1>
+      <p>Only you can see this page. Results are saved in your Vercel account.</p>
+    </section>
+    <div id="login" class="namebox" style="max-width:480px">
+      <label for="key">Teacher key</label>
+      <input id="key" type="password" autocomplete="current-password">
+      <div class="err" id="lerr"></div>
+      <button class="btn" id="go">Open results</button>
+    </div>
+    <div id="panel" hidden>
+      <div class="bar2">
+        <select id="pick" aria-label="Quiz"></select>
+        <input id="filter" type="search" placeholder="Search a name…" aria-label="Search a name">
+        <button class="btn ghost" id="refresh">↻ Refresh</button>
+        <button class="btn ghost" id="csv">⬇ Download for Excel</button>
+        <button class="btn ghost" id="copy">🔗 Copy quiz link</button>
+        <button class="btn ghost" id="logout">Lock</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="tablewrap" id="tw"></div>
+    </div>
+    <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      let key = "";
+      try { key = localStorage.getItem("teacher-key") || ""; } catch {}
+      let data = null;
+
+      async function call(body) {
+        const r = await fetch("/api/quiz", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, ...body }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw Object.assign(new Error(d.error || "error"), { status: r.status });
+        return d;
+      }
+
+      async function login() {
+        $("lerr").textContent = "";
+        try {
+          const d = await call({ action: "quizzes" });
+          try { localStorage.setItem("teacher-key", key); } catch {}
+          $("login").hidden = true; $("panel").hidden = false;
+          $("pick").innerHTML = d.quizzes.map(q => `<option value="${esc(q.id)}">${esc(q.title)}${q.open ? "" : " (closed)"}</option>`).join("");
+          const want = new URLSearchParams(location.search).get("quiz");
+          if (want) $("pick").value = want;
+          load();
+        } catch (e) {
+          $("login").hidden = false; $("panel").hidden = true;
+          if (key) $("lerr").textContent = e.status === 401 ? "That key isn't right." : "Couldn't connect. Try again.";
+        }
+      }
+
+      async function load() {
+        $("tw").innerHTML = '<div class="empty">Loading…</div>';
+        try { data = await call({ action: "results", id: $("pick").value }); render(); }
+        catch { $("tw").innerHTML = '<div class="empty">Couldn\'t load results.</div>'; }
+      }
+
+      const fmt = iso => new Date(iso).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });
+      const ans = (q, a) => q.type === "choice" ? (a === null || a === undefined ? "" : q.options[a] ?? "") : (a ?? "");
+
+      function render() {
+        const f = $("filter").value.trim().toLocaleLowerCase("tr");
+        const rows = data.rows.filter(r => !f || r.name.toLocaleLowerCase("tr").includes(f));
+        const qs = data.quiz.questions;
+        if (!data.rows.length) { $("stats").textContent = ""; $("tw").innerHTML = '<div class="empty">No answers yet.</div>'; return; }
+        const avg = data.rows.reduce((s, r) => s + (r.gradable ? r.score / r.gradable : 0), 0) / data.rows.length;
+        $("stats").textContent = `${data.rows.length} submission(s) · average ${Math.round(avg * 100)}% on auto-marked questions`;
+        $("tw").innerHTML = `<table class="res"><thead><tr><th>Name</th><th>Score</th><th>Sent</th>
+          ${qs.map((q, i) => `<th title="${esc(q.text)}">Q${i + 1}${q.answer ? `<br><small>✓ ${esc(q.answer)}</small>` : "<br><small>you mark</small>"}</th>`).join("")}<th></th></tr></thead>
+          <tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.score}/${r.gradable}</td><td>${fmt(r.at)}</td>
+            ${qs.map((q, i) => { const m = r.marks[i]; return `<td class="${m === true ? "ok" : m === false ? "no" : "manual"}">${esc(ans(q, r.answers[i]))}</td>`; }).join("")}
+            <td class="row-actions"><button data-ref="${esc(r.ref)}">Delete</button></td></tr>`).join("")}</tbody></table>`;
+      }
+
+      function csv() {
+        if (!data) return;
+        const qs = data.quiz.questions;
+        const cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+        const head = ["Name", "Score", "Out of", "Sent", ...qs.map((q, i) => "Q" + (i + 1) + ": " + q.text)];
+        const lines = [head.map(cell).join(";")];
+        for (const r of data.rows) lines.push([r.name, r.score, r.gradable, fmt(r.at), ...qs.map((q, i) => ans(q, r.answers[i]))].map(cell).join(";"));
+        const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = data.quiz.id + "-results.csv";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+
+      $("go").onclick = () => { key = $("key").value.trim(); login(); };
+      $("key").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
+      $("pick").onchange = load;
+      $("refresh").onclick = load;
+      $("filter").oninput = () => data && render();
+      $("csv").onclick = csv;
+      $("copy").onclick = async () => {
+        const link = location.origin + "/quiz?id=" + $("pick").value;
+        try { await navigator.clipboard.writeText(link); $("copy").textContent = "✓ Copied"; } catch { prompt("Quiz link:", link); }
+        setTimeout(() => $("copy").textContent = "🔗 Copy quiz link", 1500);
+      };
+      $("logout").onclick = () => { try { localStorage.removeItem("teacher-key"); } catch {} key = ""; data = null; $("key").value = ""; $("panel").hidden = true; $("login").hidden = false; };
+      $("tw").addEventListener("click", async e => {
+        const b = e.target.closest("button[data-ref]"); if (!b) return;
+        if (!confirm("Delete this submission? This can't be undone.")) return;
+        b.disabled = true;
+        try { await call({ action: "delete", ref: b.dataset.ref }); data.rows = data.rows.filter(r => r.ref !== b.dataset.ref); render(); }
+        catch { b.disabled = false; alert("Couldn't delete. Try again."); }
+      });
+
+      if (key) login();
+    })();
+    </script>
+  </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a></div>
+  </footer>
+  <script src="/archive.js"></script>
+</body>
+</html>

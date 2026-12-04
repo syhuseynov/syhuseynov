@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz · Sema Yıldız Huseynov</title>
+  <meta name="description" content="Materials for English students.">
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+    .quiz { max-width: 720px; padding-bottom: 3rem; }
+    .q { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.2rem; margin-bottom: .9rem; }
+    .q .num { color: var(--accent); font-weight: 700; font-size: .85rem; }
+    .q p { margin: .2rem 0 .7rem; font-size: 1.05rem; }
+    .q label.opt { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem .6rem; border-radius: 10px; cursor: pointer; }
+    .q label.opt:hover { background: var(--accent-soft); }
+    .q input[type=radio] { margin-top: .3rem; accent-color: var(--accent); }
+    .q textarea, .namebox input { width: 100%; font: inherit; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    .q textarea { min-height: 3.2rem; resize: vertical; }
+    .q.right { border-color: #3a9d68; } .q.wrong { border-color: #c95b5b; }
+    .q .verdict { font-size: .88rem; font-weight: 600; margin-top: .5rem; }
+    .q.right .verdict { color: #3a9d68; } .q.wrong .verdict { color: #c95b5b; }
+    .namebox { background: var(--accent-soft); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
+    .namebox label { font-weight: 600; display: block; margin-bottom: .4rem; }
+    .btn { font: inherit; font-weight: 700; font-size: 1.05rem; background: var(--accent); color: var(--paper); border: 0; border-radius: 12px; padding: .8rem 1.6rem; cursor: pointer; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.ghost { background: none; color: var(--accent); border: 1px solid var(--accent); font-size: .92rem; padding: .5rem 1rem; }
+    .result { background: var(--paper); border: 2px solid var(--accent); border-radius: var(--radius); padding: 1.4rem; margin-bottom: 1.2rem; text-align: center; }
+    .result .big { font-family: var(--serif); font-size: 2.6rem; color: var(--accent); }
+    .err { color: #c95b5b; margin: .6rem 0; min-height: 1.3em; }
+    table.res { width: 100%; border-collapse: collapse; font-size: .9rem; background: var(--paper); }
+    table.res th, table.res td { border: 1px solid var(--line); padding: .45rem .55rem; text-align: left; vertical-align: top; }
+    table.res th { background: var(--accent-soft); position: sticky; top: 0; }
+    table.res td.ok { background: rgba(58,157,104,.12); } table.res td.no { background: rgba(201,91,91,.12); } table.res td.manual { background: rgba(224,176,74,.14); }
+    .tablewrap { overflow: auto; max-height: 70vh; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 1rem; }
+    .row-actions button { font: inherit; font-size: .8rem; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px; padding: .1rem .45rem; cursor: pointer; }
+    .bar2 { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 1rem; }
+    .bar2 select, .bar2 input { font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+    .stats { color: var(--muted); font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/presentations">Presentations</a></li>
+        <li><a href="/student-materials" aria-current="page">Student Materials</a></li>
+        <li><a href="/teacher-tools">Teacher Tools</a></li>
+        <li><a class="nav-screen" href="/show">🖥 Classroom screen</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head">
+      <h1 id="qtitle">Quiz</h1>
+      <p id="qdesc"></p>
+    </section>
+    <div class="quiz" id="quiz"><div class="empty">Loading…</div></div>
+    <script>
+    (async function () {
+      const box = document.getElementById("quiz");
+      const id = new URLSearchParams(location.search).get("id") || "";
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      let quiz;
+      try {
+        const r = await fetch("/api/quiz?id=" + encodeURIComponent(id), { cache: "no-store" });
+        if (!r.ok) throw 0;
+        quiz = await r.json();
+      } catch {
+        box.innerHTML = '<div class="empty">This quiz could not be found. Check the link with your teacher.</div>';
+        return;
+      }
+      document.title = quiz.title + " · Sema Yıldız Huseynov";
+      document.getElementById("qtitle").textContent = quiz.title;
+      document.getElementById("qdesc").textContent = quiz.description;
+      if (!quiz.open) { box.innerHTML = '<div class="empty">This quiz is closed.</div>'; return; }
+
+      const draftKey = "quiz-draft:" + id;
+      let draft = {};
+      try { draft = JSON.parse(localStorage.getItem(draftKey) || "{}"); } catch {}
+
+      box.innerHTML = `
+        <form id="f">
+          <div class="namebox">
+            <label for="name">Your name and surname</label>
+            <input id="name" autocomplete="name" maxlength="80" required value="${esc(draft.name || "")}">
+          </div>
+          ${quiz.questions.map((q, i) => `
+            <div class="q" data-i="${i}">
+              <div class="num">Question ${i + 1}</div>
+              <p>${esc(q.text)}</p>
+              ${q.type === "choice"
+                ? q.options.map((o, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}" ${draft["q"+i] == j ? "checked" : ""}> <span>${esc(o)}</span></label>`).join("")
+                : `<textarea name="q${i}" maxlength="2000" aria-label="Your answer">${esc(draft["q"+i] || "")}</textarea>`}
+              <div class="verdict"></div>
+            </div>`).join("")}
+          <div class="err" id="err"></div>
+          <button class="btn" id="send" type="submit">Send my answers</button>
+        </form>`;
+
+      const f = document.getElementById("f");
+      f.addEventListener("input", () => {
+        const d = { name: f.name.value };
+        quiz.questions.forEach((q, i) => {
+          const el = f.elements["q" + i];
+          d["q" + i] = q.type === "choice" ? (f.querySelector(`input[name=q${i}]:checked`)?.value ?? "") : el.value;
+        });
+        try { localStorage.setItem(draftKey, JSON.stringify(d)); } catch {}
+      });
+
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = document.getElementById("err");
+        const name = f.name.value.trim();
+        if (name.length < 2) { err.textContent = "Please write your name and surname."; f.name.focus(); return; }
+        const answers = quiz.questions.map((q, i) => {
+          if (q.type === "choice") { const c = f.querySelector(`input[name=q${i}]:checked`); return c ? +c.value : null; }
+          return f.elements["q" + i].value;
+        });
+        const blank = answers.findIndex(a => a === null || a === "");
+        if (blank >= 0 && !confirm(`Question ${blank + 1} is empty. Send anyway?`)) return;
+
+        const btn = document.getElementById("send");
+        btn.disabled = true; btn.textContent = "Sending…"; err.textContent = "";
+        try {
+          const r = await fetch("/api/quiz", { method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "submit", id, name, answers }) });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.error || "error");
+          try { localStorage.removeItem(draftKey); } catch {}
+          f.querySelectorAll("input, textarea").forEach(el => el.disabled = true);
+          btn.remove();
+          const res = document.createElement("div");
+          res.className = "result";
+          if (data.marks) {
+            data.marks.forEach((m, i) => {
+              const q = f.querySelector(`.q[data-i="${i}"]`);
+              if (m === true) { q.classList.add("right"); q.querySelector(".verdict").textContent = "✓ Correct"; }
+              if (m === false) { q.classList.add("wrong"); q.querySelector(".verdict").textContent = "✗ Not quite"; }
+              if (m === null) q.querySelector(".verdict").textContent = "Your teacher will check this one.";
+            });
+            res.innerHTML = `<div>Thanks, ${esc(name)}! Your answers were sent.</div><div class="big">${data.score} / ${data.gradable}</div>`;
+          } else {
+            res.innerHTML = `<div>Thanks, ${esc(name)}! Your answers were sent to your teacher.</div>`;
+          }
+          box.prepend(res);
+          scrollTo({ top: 0, behavior: "smooth" });
+        } catch (e2) {
+          btn.disabled = false; btn.textContent = "Send my answers";
+          err.textContent = (e2.message && e2.message !== "error" ? e2.message : "Couldn't send. Check your internet and try again.");
+        }
+      });
+    })();
+    </script>
+  </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a></div>
+  </footer>
+  <script src="/archive.js"></script>
+</body>
+</html>
