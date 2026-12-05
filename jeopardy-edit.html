@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Jeopardy game · Sema Yıldız Huseynov</title>
+  <meta name="description" content="Tools and templates for teachers.">
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+    .ed { padding-bottom: 4rem; }
+    .bar3 { position: sticky; top: 3.6rem; z-index: 5; background: var(--bg); padding: .7rem 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+    .bar3 input[type=text], .bar3 select { font: inherit; padding: .45rem .65rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+    .bar3 #gTitle { flex: 1 1 260px; font-weight: 600; }
+    .btn { font: inherit; font-weight: 700; background: var(--accent); color: var(--paper); border: 1px solid var(--accent); border-radius: 10px; padding: .5rem 1rem; cursor: pointer; text-decoration: none; display: inline-block; }
+    .btn.ghost { background: none; color: var(--accent); font-weight: 600; }
+    .btn.small { font-size: .82rem; padding: .25rem .6rem; }
+    .btn.danger { color: #c95b5b; border-color: #e3b3b3; background: none; font-weight: 600; }
+    .status { font-size: .9rem; color: var(--muted); min-width: 6rem; }
+    .status.ok { color: #2f8a57; } .status.bad { color: #c95b5b; }
+    .catbox { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; margin-bottom: 1.2rem; }
+    .cathead { display: flex; gap: .6rem; align-items: center; margin-bottom: .6rem; }
+    .cathead input { flex: 1; font: inherit; font-family: var(--serif); font-size: 1.25rem; font-weight: 700; padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    .slot { border-top: 1px dashed var(--line); padding: .8rem 0 .6rem; display: grid; grid-template-columns: 4.2rem 1fr; gap: .8rem; }
+    .slot .pts { font-family: var(--serif); font-weight: 700; color: var(--accent); font-size: 1.2rem; padding-top: .3rem; }
+    .slot textarea, .slot input[type=text] { width: 100%; font: inherit; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+    .slot textarea { min-height: 2.6rem; resize: vertical; }
+    .optrow { display: grid; grid-template-columns: auto auto 1fr; gap: .5rem; align-items: center; margin-top: .35rem; }
+    .optrow b { width: 1.4rem; text-align: center; color: var(--muted); }
+    .optrow input[type=radio] { accent-color: #2f8a57; width: 1.1rem; height: 1.1rem; }
+    .optrow.correct input[type=text] { border-color: #2f8a57; background: rgba(47,138,87,.08); }
+    .qfoot { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .45rem; }
+    .qfoot input[type=text] { flex: 1 1 260px; }
+    .hint { color: var(--muted); font-size: .85rem; }
+    .slot .problem { color: #c95b5b; font-size: .85rem; margin-top: .3rem; }
+    .slot.empty { align-items: center; }
+  </style>
+  <meta name="robots" content="noindex">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/presentations">Presentations</a></li>
+        <li><a href="/student-materials">Student Materials</a></li>
+        <li><a href="/teacher-tools" aria-current="page">Teacher Tools</a></li>
+        <li><a class="nav-screen" href="/show">🖥 Classroom screen</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head" style="padding-bottom:.6rem">
+      <p style="margin:0 0 .6rem"><a href="/jeopardy" style="text-decoration:none">← Jeopardy game creator</a></p>
+      <h1>Edit game</h1>
+      <p>Change any question, answer or category. Tick the green circle next to the correct answer. Empty slots stay blank on the board.</p>
+    </section>
+    <div class="ed" id="ed"><div class="empty">Loading…</div></div>
+
+    <script type="module">
+      import { getGame, saveGame } from "/jeopardy-store.js";
+      import { readQuestions, downloadGame, POINTS } from "/jeopardy-excel.js";
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const L = "ABCD";
+      const id = new URLSearchParams(location.search).get("g") || "";
+      const game = getGame(id);
+      if (!game) { $("ed").innerHTML = '<div class="empty">This game isn\'t saved in this browser. <a href="/jeopardy">Make a new one</a>.</div>'; throw 0; }
+      const shape = g => g.categories.map(c => c.questions.map(q => q ? 1 : 0).join("")).join("|");
+      const shapeBefore = shape(game);
+      let dirty = false;
+      addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+      function qEditor(ci, qi, q) {
+        const opts = [0, 1, 2, 3].map(i => q.options?.[i] ?? "");
+        return `<div class="slot" data-ci="${ci}" data-qi="${qi}">
+          <div class="pts">${POINTS[qi]}</div>
+          <div>
+            <textarea data-f="question" placeholder="Question">${esc(q.question)}</textarea>
+            ${q.free ? `<p class="hint">Free points card: the team gets the points without answering.</p>` : opts.map((o, i) => `
+              <div class="optrow ${q.correct === i ? "correct" : ""}">
+                <input type="radio" name="c-${ci}-${qi}" value="${i}" ${q.correct === i ? "checked" : ""} aria-label="Option ${L[i]} is correct" title="Mark as correct">
+                <b>${L[i]}</b>
+                <input type="text" data-opt="${i}" value="${esc(o)}" placeholder="${i < 2 ? "Option " + L[i] : "Option " + L[i] + " (optional)"}">
+              </div>`).join("")}
+            <div class="qfoot">
+              ${q.free ? "" : `<input type="text" data-f="explanation" value="${esc(q.explanation)}" placeholder="Explanation (optional, shown after the answer)">`}
+              <button class="btn danger small" data-act="delq">Remove question</button>
+            </div>
+            <div class="problem"></div>
+          </div>
+        </div>`;
+      }
+
+      function render() {
+        $("ed").innerHTML = `
+          <div class="bar3">
+            <input type="text" id="gTitle" value="${esc(game.title)}" maxlength="100" aria-label="Game title">
+            <select id="gLevel" aria-label="Level"><option value="">Level –</option>${["A1","A2","B1","B2","C1"].map(l => `<option ${game.level === l ? "selected" : ""}>${l}</option>`).join("")}</select>
+            <button class="btn" id="save">💾 Save</button>
+            <button class="btn ghost" id="play">▶ Save & play</button>
+            <button class="btn ghost" id="xlOut">⬇ Excel</button>
+            <label class="btn ghost" style="cursor:pointer" title="Replace all questions with the ones in an Excel file">⬆ Load Excel<input type="file" id="xlIn" accept=".xlsx,.xls,.csv,.ods" hidden></label>
+            <span class="status" id="status"></span>
+          </div>
+          ${game.categories.map((c, ci) => `<div class="catbox" data-ci="${ci}">
+            <div class="cathead"><input type="text" data-cat="${ci}" value="${esc(c.name)}" maxlength="40" aria-label="Category name">
+              <button class="btn danger small" data-act="delcat" data-ci="${ci}">Delete category</button></div>
+            ${c.questions.map((q, qi) => q ? qEditor(ci, qi, q) : `<div class="slot empty"><div class="pts">${POINTS[qi]}</div>
+              <div><button class="btn ghost small" data-act="addq" data-ci="${ci}" data-qi="${qi}">＋ Add a ${POINTS[qi]}-point question</button></div></div>`).join("")}
+          </div>`).join("")}
+          ${game.categories.length < 6 ? `<button class="btn ghost" data-act="addcat">＋ Add a category</button>` : `<p class="hint">The board has the maximum of 6 categories.</p>`}`;
+      }
+      render();
+
+      const setStatus = (t, cls = "") => { const s = $("status"); s.textContent = t; s.className = "status " + cls; };
+
+      $("ed").addEventListener("input", e => {
+        dirty = true; setStatus("Unsaved changes");
+        const t = e.target;
+        if (t.id === "gTitle") game.title = t.value;
+        if (t.id === "gLevel") game.level = t.value;
+        if (t.dataset.cat !== undefined) game.categories[+t.dataset.cat].name = t.value;
+        const slot = t.closest(".slot[data-ci]"); if (!slot) return;
+        const q = game.categories[+slot.dataset.ci].questions[+slot.dataset.qi];
+        if (t.dataset.f) q[t.dataset.f] = t.value;
+        if (t.dataset.opt !== undefined) { q.options = [0,1,2,3].map(i => q.options?.[i] ?? ""); q.options[+t.dataset.opt] = t.value; }
+        if (t.type === "radio") {
+          q.correct = +t.value;
+          slot.querySelectorAll(".optrow").forEach((r, i) => r.classList.toggle("correct", i === q.correct));
+        }
+      });
+      $("ed").addEventListener("change", e => { if (e.target.id === "gLevel") { game.level = e.target.value; dirty = true; setStatus("Unsaved changes"); } });
+
+      $("ed").addEventListener("click", async e => {
+        const b = e.target.closest("[data-act]"); if (!b) return;
+        const act = b.dataset.act;
+        if (act === "addq") game.categories[+b.dataset.ci].questions[+b.dataset.qi] = { points: POINTS[+b.dataset.qi], question: "", options: ["", "", "", ""], correct: 0, explanation: "" };
+        if (act === "delq") { const s = b.closest(".slot"); if (!confirm("Remove this question?")) return; game.categories[+s.dataset.ci].questions[+s.dataset.qi] = null; }
+        if (act === "delcat") { if (!confirm(`Delete the category "${game.categories[+b.dataset.ci].name}" and its questions?`)) return; game.categories.splice(+b.dataset.ci, 1); }
+        if (act === "addcat") game.categories.push({ name: "New category", questions: [null, null, null, null, null] });
+        dirty = true; render(); setStatus("Unsaved changes");
+        if (act === "addq") document.querySelector(`.slot[data-ci="${b.dataset.ci}"][data-qi="${b.dataset.qi}"] textarea`)?.focus();
+        if (act === "addcat") document.querySelector(`.catbox:last-of-type input`)?.select();
+      });
+
+      function check() {
+        let problems = 0;
+        document.querySelectorAll(".slot .problem").forEach(p => p.textContent = "");
+        if (!game.categories.length) { setStatus("Add at least one category.", "bad"); return false; }
+        game.categories.forEach((c, ci) => {
+          if (!c.name.trim()) c.name = "Category " + (ci + 1);
+          if (!c.questions.some(Boolean)) { problems++; setStatus(`"${c.name}" has no questions.`, "bad"); }
+          c.questions.forEach((q, qi) => {
+            if (!q) return;
+            const say = t => { problems++; const p = document.querySelector(`.slot[data-ci="${ci}"][data-qi="${qi}"] .problem`); if (p) p.textContent = t; };
+            if (!q.question.trim()) return say("Write the question.");
+            if (q.free) return;
+            const filled = (q.options || []).map((o, i) => [String(o).trim(), i]).filter(([o]) => o);
+            if (filled.length < 2) return say("Fill in at least two options.");
+            if (!String(q.options[q.correct] ?? "").trim()) return say("Tick the correct answer (it must be a filled option).");
+          });
+        });
+        if (problems) { if (!$("status").classList.contains("bad")) setStatus(`Fix ${problems} problem${problems > 1 ? "s" : ""} (marked in red).`, "bad"); document.querySelector(".problem:not(:empty)")?.scrollIntoView({ block: "center", behavior: "smooth" }); return false; }
+        return true;
+      }
+
+      function compact() {
+        // drop empty options and keep the right answer pointing at the same text
+        game.categories.forEach(c => c.questions.forEach(q => {
+          if (!q || q.free) return;
+          const right = q.options[q.correct];
+          q.options = q.options.map(o => String(o).trim()).filter(Boolean);
+          q.correct = q.options.indexOf(String(right).trim());
+          q.question = q.question.trim(); q.explanation = String(q.explanation || "").trim();
+        }));
+      }
+
+      function doSave() {
+        if (!check()) return false;
+        compact();
+        game.title = (game.title || "").trim() || "My game";
+        saveGame(game);
+        if (shape(game) !== shapeBefore) { try { localStorage.removeItem("jeopardy:play:" + game.id); } catch {} }
+        dirty = false; setStatus("Saved ✓", "ok");
+        game.categories.forEach(c => c.questions.forEach(q => { if (q && !q.free) while (q.options.length < 4) q.options.push(""); }));
+        return true;
+      }
+
+      document.addEventListener("click", e => {
+        if (e.target.id === "save") { if (doSave()) render(), setStatus("Saved ✓", "ok"); }
+        if (e.target.id === "play") { if (doSave()) location.href = "/jeopardy-play?g=" + game.id; }
+        if (e.target.id === "xlOut") { if (dirty && !doSave()) return; downloadGame(game); }
+      });
+
+      document.addEventListener("change", async e => {
+        if (e.target.id !== "xlIn") return;
+        const file = e.target.files[0]; if (!file) return;
+        try {
+          const r = await readQuestions(file);
+          if (!r.count) { setStatus(r.errors[0] || "No questions found in that file.", "bad"); return; }
+          if (!confirm(`Replace all questions in this game with the ${r.count} questions from "${file.name}"?` + (r.errors.length ? `\n\n${r.errors.length} row(s) will be skipped:\n` + r.errors.slice(0, 5).join("\n") : ""))) return;
+          game.categories = r.categories;
+          game.categories.forEach(c => c.questions.forEach(q => { if (q) while (q.options.length < 4) q.options.push(""); }));
+          dirty = true; render(); setStatus("Loaded from Excel. Press Save to keep it.");
+        } catch (err) { setStatus(err.message || "Couldn't read that file.", "bad"); }
+        finally { e.target.value = ""; }
+      });
+    </script>
+  </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a> · <a href="/results">🔒 Quiz results</a></div>
+  </footer>
+  <script src="/archive.js"></script>
+</body>
+</html>

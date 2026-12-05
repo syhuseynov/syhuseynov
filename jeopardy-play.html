@@ -102,6 +102,7 @@
       <button class="tbtn" id="sound" title="Sound on/off">🔊</button>
       <button class="tbtn" id="fs">⛶ Full screen</button>
       <button class="tbtn" id="reset">New round</button>
+      <a class="tbtn" id="editLink" href="/jeopardy" style="text-decoration:none">✏️ Edit</a>
       <a class="tbtn" href="/jeopardy" style="text-decoration:none">Exit</a>
     </div>
     <div class="board" id="board"></div>
@@ -126,7 +127,7 @@
     if (params.get("key")) {
       document.body.style.overflow = "auto";
       document.body.innerHTML = `<div class="key"><h1>Answer key: ${esc(game.title)}</h1>
-        ${cats.map(c => `<h2>${esc(c.name)}</h2><ol>${c.questions.map(q => `<li><b>${q.points}</b> · ${esc(q.question)}<br>
+        ${cats.map(c => `<h2>${esc(c.name)}</h2><ol>${c.questions.filter(Boolean).map(q => `<li><b>${q.points}</b> · ${esc(q.question)}<br>
           ${q.free ? "<span class='ex'>Free points card</span>" : `${q.options.map((o, i) => `<span class="${i === q.correct ? "ans" : ""}">${L[i]}) ${esc(o)}</span>`).join(" &nbsp; ")}
           <div class="ex">${esc(q.explanation)}</div>`}</li>`).join("")}</ol>`).join("")}
         <p><button onclick="print()">Print</button></p></div>`;
@@ -139,7 +140,7 @@
       const dd = [];
       if (rules.dailyDouble) {
         const spots = [];
-        cats.forEach((c, ci) => c.questions.forEach((q, qi) => { if (qi > 0 && !q.free) spots.push(ci + "-" + qi); }));
+        cats.forEach((c, ci) => c.questions.forEach((q, qi) => { if (qi > 0 && q && !q.free) spots.push(ci + "-" + qi); }));
         while (dd.length < Math.min(2, spots.length)) {
           const s = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
           if (!dd.some(d => d.split("-")[0] === s.split("-")[0]) || spots.length < 3) dd.push(s);
@@ -175,13 +176,14 @@
     drawSound();
 
     // ---------- Board ----------
-    $("title").innerHTML = `<small>${esc(game.level)}</small>${esc(game.title.replace(/^\w\d · /, ""))}`;
+    $("title").innerHTML = `${game.level ? `<small>${esc(game.level)}</small>` : ""}${esc(game.title.replace(/^[A-C]\d · /, ""))}`;
     function drawBoard() {
       const b = $("board");
       b.style.gridTemplateColumns = `repeat(${cats.length}, 1fr)`;
       b.innerHTML = cats.map(c => `<div class="cat">${esc(c.name)}</div>`).join("") +
         [0, 1, 2, 3, 4].map(qi => cats.map((c, ci) => {
           const k = ci + "-" + qi;
+          if (!c.questions[qi]) return `<button class="tile" disabled aria-hidden="true"></button>`;
           return `<button class="tile" data-k="${k}" ${st.used[k] ? "disabled" : ""} aria-label="${esc(c.name)} for ${c.questions[qi].points}">${c.questions[qi].points}</button>`;
         }).join("")).join("");
     }
@@ -267,7 +269,7 @@
 
       const answering = cur.phase === "answer" || cur.phase === "steal-answer";
       const done = cur.phase === "done";
-      const opts = q.free ? "" : `<div class="opts">${q.options.map((o, i) => {
+      const opts = q.free ? "" : `<div class="opts" ${q.options.length === 2 ? `style="grid-template-columns:1fr 1fr"` : ""}>${q.options.map((o, i) => {
         let cls = "";
         if (done && i === q.correct) cls = "right";
         else if (cur.picked.has(i)) cls = "wrong";
@@ -359,8 +361,8 @@
       stopTimer();
       $("modal").hidden = true; cur = null;
       drawBoard(); drawTeams();
-      const total = cats.length * 5;
-      if (Object.keys(st.used).length >= total) setTimeout(showWinner, 300);
+      const total = cats.reduce((n, c) => n + c.questions.filter(Boolean).length, 0);
+      if (Object.keys(st.used).filter(k => { const [a, b] = k.split("-"); return cats[a]?.questions[b]; }).length >= total) setTimeout(showWinner, 300);
     }
 
     document.addEventListener("keydown", e => {
@@ -397,6 +399,7 @@
     }
 
     document.title = game.title + " · Jeopardy";
+    $("editLink").href = "/jeopardy-edit?g=" + game.id;
     $("app").style.display = "contents";
     $("app").hidden = false;
     drawBoard(); drawTeams();

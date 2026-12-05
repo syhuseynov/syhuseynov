@@ -71,8 +71,8 @@ const ARCHIVE = {
     {
       title: "Jeopardy game creator",
       link: "/jeopardy",
-      description: "Choose a level (A1–C1), grammar topics and vocabulary themes. AI writes the multiple-choice questions in about a minute, then you run the game on the board with your teams.",
-      tags: ["Game", "AI", "Grammar", "Vocabulary"]
+      description: "Two ways to make a game: let AI write multiple-choice questions for your level and topics, or upload your own questions from the Excel template. Edit any question, then run the game on the board with your teams.",
+      tags: ["Game", "AI", "Excel", "Grammar", "Vocabulary"]
     },
   ]
 };

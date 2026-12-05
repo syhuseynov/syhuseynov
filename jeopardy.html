@@ -38,6 +38,15 @@
     .btn.ghost { background: none; color: var(--accent); border: 1px solid var(--accent); font-size: .88rem; padding: .35rem .8rem; }
     .err { color: #c95b5b; min-height: 1.3em; margin: .6rem 0; }
     .hidden { display: none !important; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-bottom: 1.2rem; }
+    @media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
+    .mode { text-align: left; background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; color: var(--ink); font: inherit; cursor: pointer; }
+    .mode b { display: block; font-size: 1.1rem; margin-bottom: .2rem; }
+    .mode small { color: var(--muted); }
+    .mode.on { border-color: var(--accent); background: var(--accent-soft); }
+    .fileok { color: #2f8a57; font-weight: 600; } .filebad { color: #c95b5b; }
+    #fileInfo ul { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .92rem; }
+    #fileInfo .warn { color: var(--muted); }
     .overlay { position: fixed; inset: 0; background: rgba(10,14,18,.82); display: grid; place-items: center; z-index: 50; color: #fff; text-align: center; padding: 1rem; }
     .overlay .spin { width: 54px; height: 54px; border: 5px solid rgba(255,255,255,.2); border-top-color: #7cc2c6; border-radius: 50%; animation: sp 1s linear infinite; margin: 0 auto 1.2rem; }
     @keyframes sp { to { transform: rotate(360deg); } }
@@ -68,11 +77,30 @@
     <section class="page-head">
       <p style="margin:0 0 .6rem"><a href="/teacher-tools" style="text-decoration:none">← Teacher Tools</a></p>
       <h1>Jeopardy game creator</h1>
-      <p>Pick a level and topics. The questions are written for you in about a minute, then you run the game on the board.</p>
+      <p>Let AI write the questions for you, or upload your own from Excel. Then run the game on the board.</p>
     </section>
 
     <div class="setup">
+      <div class="modes" role="tablist">
+        <button type="button" class="mode on" data-mode="ai" role="tab" aria-selected="true"><b>✨ Make with AI</b><small>Choose level and topics. Questions are written for you in about a minute.</small></button>
+        <button type="button" class="mode" data-mode="excel" role="tab" aria-selected="false"><b>📄 Use my own questions</b><small>Fill in the Excel template and upload it. No AI needed.</small></button>
+      </div>
       <form id="f">
+        <div class="step hidden" id="excelStep">
+          <h2>1. Your questions</h2>
+          <p class="hint">Download the template, type or paste your questions, save it, and upload it here.</p>
+          <div class="row">
+            <a class="btn ghost" href="/files/jeopardy-template.xlsx" download style="text-decoration:none">⬇ Download Excel template</a>
+            <label class="btn ghost" style="cursor:pointer">⬆ Upload my file<input type="file" id="file" accept=".xlsx,.xls,.csv,.ods" hidden></label>
+          </div>
+          <div id="fileInfo" style="margin-top:.8rem"></div>
+          <div class="row" style="margin-top:.8rem">
+            <label>Game title <input type="text" id="xTitle" maxlength="80" placeholder="e.g. Unit 5 review"></label>
+            <label>Level <select id="xLevel"><option value="">–</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option></select></label>
+          </div>
+        </div>
+
+        <div id="aiSteps">
         <div class="step">
           <h2>1. Level</h2>
           <div class="pills" id="levels"></div>
@@ -102,6 +130,8 @@
             <label for="extra">Something else?</label>
             <input type="text" id="extra" maxlength="120" placeholder="e.g. words from Unit 4: airports" style="flex:1;min-width:220px">
           </div>
+        </div>
+
         </div>
 
         <div class="step">
@@ -150,6 +180,7 @@
 
     <script type="module">
       import { listGames, saveGame, deleteGame } from "/jeopardy-store.js";
+      import { readQuestions, downloadGame } from "/jeopardy-excel.js";
       const $ = id => document.getElementById(id);
       const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       const COLORS = ["#e4572e", "#2e86ab", "#f2a541", "#6a994e", "#9b5de5", "#ef476f", "#00a6a6", "#8d6e63"];
@@ -173,17 +204,53 @@
       drawGrammar();
       $("levels").addEventListener("change", e => { level = e.target.value; try { localStorage.setItem("jeopardy:level", level); } catch {} drawGrammar(); });
 
+      let mode = "ai";
       function steps() {
         const g = $("wantGrammar").checked, v = $("wantVocab").checked;
         $("grammarStep").classList.toggle("hidden", !g);
         $("vocabStep").classList.toggle("hidden", !v);
+        $("aiSteps").classList.toggle("hidden", mode !== "ai");
+        $("excelStep").classList.toggle("hidden", mode !== "excel");
+        $("nCat").closest("label").classList.toggle("hidden", mode !== "ai");
+        $("go").textContent = mode === "ai" ? "✨ Create game" : "▶ Create game from my file";
+        if (mode === "excel") { $("teamsTitle").textContent = "2. Teams"; $("rulesTitle").textContent = "3. Game rules"; return; }
         let n = 3;
         if (g) $("grammarStep").querySelector("h2").textContent = `${n++}. Grammar topics`;
         if (v) $("vocabTitle").textContent = `${n++}. Vocabulary themes`;
         $("teamsTitle").textContent = `${n++}. Teams and board`;
         $("rulesTitle").textContent = `${n}. Game rules`;
       }
-      $("wantGrammar").onchange = steps; $("wantVocab").onchange = steps; steps();
+      $("wantGrammar").onchange = steps; $("wantVocab").onchange = steps;
+      document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
+        mode = b.dataset.mode;
+        document.querySelectorAll(".mode").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+        $("err").textContent = ""; steps();
+      });
+      steps();
+
+      // ----- Excel upload -----
+      let uploaded = null;
+      $("file").addEventListener("change", async () => {
+        const file = $("file").files[0]; if (!file) return;
+        const info = $("fileInfo");
+        info.innerHTML = "Reading the file…"; uploaded = null;
+        try {
+          const r = await readQuestions(file);
+          const list = (arr, cls) => arr.length ? `<ul class="${cls}">${arr.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join("")}${arr.length > 12 ? `<li>…and ${arr.length - 12} more</li>` : ""}</ul>` : "";
+          if (r.count) {
+            uploaded = r;
+            info.innerHTML = `<div class="fileok">✓ ${esc(file.name)}: ${r.categories.length} categories, ${r.count} questions</div>
+              <div class="hint" style="margin:.3rem 0 0">${r.categories.map(c => esc(c.name) + " (" + c.questions.filter(Boolean).length + ")").join(" · ")}</div>
+              ${r.errors.length ? `<div class="filebad" style="margin-top:.5rem">Some rows were skipped:</div>${list(r.errors, "filebad")}` : ""}${list(r.warnings, "warn")}`;
+            if (!$("xTitle").value) $("xTitle").value = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+          } else {
+            info.innerHTML = `<div class="filebad">This file couldn't be used:</div>${list(r.errors, "filebad")}`;
+          }
+        } catch (e) {
+          info.innerHTML = `<div class="filebad">${esc(e.message || "This file couldn't be read. Save it as .xlsx and try again.")}</div>`;
+        }
+        $("file").value = "";
+      });
 
       function drawTeams() {
         const old = [...document.querySelectorAll("#teams input")].map(i => i.value);
@@ -200,11 +267,15 @@
           <div><h3 style="margin:0">${esc(g.title)}</h3><div class="meta">${new Date(g.createdAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })} · ${g.teams.length} teams</div></div>
           <div class="acts">
             <a class="btn ghost" href="/jeopardy-play?g=${g.id}" style="text-decoration:none">▶ Play</a>
+            <a class="btn ghost" href="/jeopardy-edit?g=${g.id}" style="text-decoration:none">✏️ Edit</a>
             <a class="btn ghost" href="/jeopardy-play?g=${g.id}&key=1" style="text-decoration:none" target="_blank">🔑 Answer key</a>
+            <button class="btn ghost" data-xl="${g.id}">⬇ Excel</button>
             <button class="btn ghost" data-del="${g.id}">Delete</button>
           </div></article>`).join("");
       }
       $("saved").addEventListener("click", e => {
+        const xl = e.target.closest("[data-xl]")?.dataset.xl;
+        if (xl) { const g = listGames().find(x => x.id === xl); if (g) downloadGame(g); return; }
         const id = e.target.closest("[data-del]")?.dataset.del;
         if (id && confirm("Delete this game?")) { deleteGame(id); drawSaved(); }
       });
@@ -215,6 +286,16 @@
       $("f").addEventListener("submit", async e => {
         e.preventDefault();
         const err = $("err"); err.textContent = "";
+        if (mode === "excel") {
+          if (!uploaded) { err.textContent = "Upload your Excel file first."; $("excelStep").scrollIntoView({ behavior: "smooth" }); return; }
+          const teams = [...document.querySelectorAll("#teams input")].map((i, k) => ({ name: i.value.trim() || "Team " + (k + 1), color: COLORS[k] }));
+          const rules = { dailyDouble: $("rDD").checked, steal: $("rSteal").checked, streak: $("rStreak").checked, timer: $("rTimer").checked ? +$("seconds").value : 0 };
+          const lvl = $("xLevel").value;
+          const title = (lvl ? lvl + " · " : "") + ($("xTitle").value.trim() || "My questions");
+          const id = saveGame({ title, level: lvl || "", source: "excel", teams, rules, createdAt: new Date().toISOString(), categories: uploaded.categories });
+          location.href = "/jeopardy-play?g=" + id;
+          return;
+        }
         const wantGrammar = $("wantGrammar").checked, wantVocab = $("wantVocab").checked;
         const grammarTopics = [...document.querySelectorAll("input[name=grammar]:checked")].map(i => i.value);
         const vocabTopics = [...document.querySelectorAll("input[name=vocab]:checked")].map(i => i.value);
