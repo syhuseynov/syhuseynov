@@ -1,3 +1,10 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/instructional-design-philosophy",
+      "destination": "/distance-learning",
+      "permanent": false
+    }
+  ]
 }

@@ -36,8 +36,12 @@ const ARCHIVE = {
     }
   ],
 
-  "id-philosophy": [
-    // Instructional Design Philosophy of ODE: notes, papers, readings.
+  "instructional-design": [
+    // Instructional Design page (under Distance Learning).
+  ],
+
+  "philosophy-of-ode": [
+    // Philosophy of ODE page (under Distance Learning).
   ],
 
   "presentations": [
