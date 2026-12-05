@@ -6,7 +6,9 @@ import { z } from "zod";
 import { getCache } from "@vercel/functions";
 import { LEVELS, GRAMMAR, VOCAB, ALL_GRAMMAR } from "./_jeopardy-topics.js";
 
-const MODEL = process.env.JEOPARDY_MODEL || "anthropic/claude-sonnet-5";
+// Models available on the AI Gateway free credit; the second is a backup if the first fails
+const MODEL = process.env.JEOPARDY_MODEL || "openai/gpt-5";
+const BACKUP = process.env.JEOPARDY_BACKUP_MODEL || "openai/gpt-5-mini";
 const POINTS = [100, 200, 300, 400, 500];
 
 // Simple limits so the site can't be used to run up the AI bill
@@ -133,6 +135,10 @@ export async function POST(request) {
       system: "You are an experienced EFL teacher and materials writer. You write accurate, level-appropriate questions.",
       prompt,
       maxRetries: 1,
+      providerOptions: {
+        openai: { reasoningEffort: "low" },
+        gateway: { models: [BACKUP] },
+      },
     }));
   } catch (e) {
     console.error("jeopardy generation failed", e);
