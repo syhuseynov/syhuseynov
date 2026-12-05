@@ -152,9 +152,9 @@ const ARCHIVE = {
         ${i.date ? `<div class="meta">${esc(i.date)}</div>` : ""}
         ${i.description ? `<p>${esc(i.description)}</p>` : ""}
         ${(i.tags || []).length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
-        ${i.link ? `<a class="open" href="${esc(i.link)}"${target}>Open →</a>` : ""}
-        ${i.slides ? `<a class="open" href="/${esc(i.slides.replace(/^\//, ""))}" target="_blank" rel="noopener">View slides →</a>
-        <a class="open" style="margin-left:1rem" href="/present?deck=${encodeURIComponent(i.slides)}">▶ Present</a>` : ""}
+        ${i.link ? `<a class="open" href="${esc(i.link)}"${target}>Open</a>` : ""}
+        ${i.slides ? `<a class="open" href="/${esc(i.slides.replace(/^\//, ""))}" target="_blank" rel="noopener">View slides</a>
+        <a class="open" style="margin-left:1rem" href="/present?deck=${encodeURIComponent(i.slides)}">Present</a>` : ""}
       </article>`;
     }).join("");
   }
