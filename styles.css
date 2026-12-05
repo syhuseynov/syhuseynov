@@ -164,6 +164,8 @@ nav a.nav-screen:hover { background: var(--accent-ink); color: #fff; }
   align-items: end;
 }
 .hero-side { padding-bottom: .5rem; }
+.hero-only { min-height: calc(100vh - 12rem); align-content: center; }
+.hero-only .lead { margin-bottom: 0; }
 @media (max-width: 820px) { .hero { grid-template-columns: 1fr; align-items: start; } }
 .hero h1 {
   font-size: clamp(2.8rem, 9vw, 6.4rem);
