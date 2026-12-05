@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speaking questions · Sema Yıldız Huseynov</title>
+  <meta name="description" content="Tools and templates for teachers.">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .setup { max-width: 860px; padding-bottom: 3rem; }
+    .step { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+    .step h2 { font-family: var(--serif); font-size: 1.25rem; margin: 0 0 .2rem; }
+    .step .hint { color: var(--muted); font-size: .9rem; margin: 0 0 .8rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .pill { position: relative; }
+    .pill input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .pill span { display: inline-block; padding: .45rem .85rem; border: 1px solid var(--line); border-radius: 999px; font-size: .92rem; background: var(--bg); color: var(--ink); cursor: pointer; user-select: none; }
+    .pill input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--paper); font-weight: 600; }
+    .pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pill.big span { font-size: 1.15rem; padding: .6rem 1.3rem; font-weight: 700; }
+    .group { margin: .7rem 0 0; }
+    .group > b { display: block; font-size: .82rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .4rem; }
+    .group.here > b { color: var(--accent); }
+    details.more { margin-top: .6rem; }
+    details.more summary { cursor: pointer; color: var(--accent); font-size: .92rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+    .row label { font-size: .95rem; }
+    .row select, .row input[type=number], .row input[type=text], .teams input { font: inherit; padding: .45rem .65rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .5rem; margin-top: .7rem; }
+    .teams input { width: 100%; border-left: 6px solid var(--c); }
+    .rules { display: grid; gap: .6rem; }
+    .rules label { display: flex; gap: .6rem; align-items: flex-start; }
+    .rules input[type=checkbox] { margin-top: .3rem; accent-color: var(--accent); }
+    .rules small { color: var(--muted); display: block; }
+    .btn { font: inherit; font-weight: 700; font-size: 1.1rem; background: var(--accent); color: var(--paper); border: 0; border-radius: 12px; padding: .85rem 1.8rem; cursor: pointer; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.ghost { background: none; color: var(--accent); border: 1px solid var(--accent); font-size: .88rem; padding: .35rem .8rem; }
+    .err { color: #c95b5b; min-height: 1.3em; margin: .6rem 0; }
+    .hidden { display: none !important; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-bottom: 1.2rem; }
+    @media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
+    .mode { text-align: left; background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; color: var(--ink); font: inherit; cursor: pointer; }
+    .mode b { display: block; font-size: 1.1rem; margin-bottom: .2rem; }
+    .mode small { color: var(--muted); }
+    .mode.on { border-color: var(--accent); background: var(--accent-soft); }
+    .fileok { color: #2f8a57; font-weight: 600; } .filebad { color: #c95b5b; }
+    #fileInfo ul { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .92rem; }
+    #fileInfo .warn { color: var(--muted); }
+    .overlay { position: fixed; inset: 0; background: rgba(10,14,18,.82); display: grid; place-items: center; z-index: 50; color: #fff; text-align: center; padding: 1rem; }
+    .overlay .spin { width: 54px; height: 54px; border: 5px solid rgba(255,255,255,.2); border-top-color: #7cc2c6; border-radius: 50%; animation: sp 1s linear infinite; margin: 0 auto 1.2rem; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    .overlay p { color: #c9d3d6; margin: .4rem 0 0; }
+    .saved .item { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    .saved .acts { display: flex; gap: .4rem; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/presentations">Presentations</a></li>
+        <li><a href="/student-materials">Student Materials</a></li>
+        <li><a href="/teacher-tools" aria-current="page">Teacher Tools</a></li>
+        <li><a class="nav-screen" href="/show">🖥 Classroom screen</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head">
+      <p style="margin:0 0 .6rem"><a href="/teacher-tools" style="text-decoration:none">← Teacher Tools</a></p>
+      <h1>Speaking questions</h1>
+      <p>Show one speaking question at a time on the board, with three prompts and a timer. When time is up, the next question comes up for the next student.</p>
+    </section>
+
+    <div class="setup">
+      <div class="modes" role="tablist">
+        <button type="button" class="mode on" data-mode="ai" role="tab" aria-selected="true"><b>✨ Make with AI</b><small>Choose the level, how many questions and themes. Ready in under a minute.</small></button>
+        <button type="button" class="mode" data-mode="excel" role="tab" aria-selected="false"><b>📄 Use my own questions</b><small>Fill in the Excel template and upload it. No AI needed.</small></button>
+      </div>
+
+      <form id="f">
+        <div id="aiSteps">
+          <div class="step">
+            <h2>1. Level</h2>
+            <div class="pills" id="levels"></div>
+          </div>
+          <div class="step">
+            <h2>2. Number of questions</h2>
+            <p class="hint">One question per student. Up to 30.</p>
+            <div class="row"><input type="number" id="count" min="1" max="30" value="20" style="width:6rem;font-size:1.2rem;font-weight:700"> <span class="hint" style="margin:0">questions</span></div>
+          </div>
+          <div class="step">
+            <h2>3. Themes</h2>
+            <p class="hint">Optional. Leave empty for a varied mix.</p>
+            <div class="pills" id="themes"></div>
+            <div class="row" style="margin-top:.8rem">
+              <label for="extra">Something else?</label>
+              <input type="text" id="extra" maxlength="120" placeholder="e.g. topics from Unit 6: cities" style="flex:1;min-width:220px">
+            </div>
+          </div>
+        </div>
+
+        <div class="step hidden" id="excelStep">
+          <h2>1. Your questions</h2>
+          <p class="hint">Download the template, type or paste your questions and prompts, save it, and upload it here.</p>
+          <div class="row">
+            <a class="btn ghost" href="/files/speaking-template.xlsx" download style="text-decoration:none">⬇ Download Excel template</a>
+            <label class="btn ghost" style="cursor:pointer">⬆ Upload my file<input type="file" id="file" accept=".xlsx,.xls,.csv,.ods" hidden></label>
+          </div>
+          <div id="fileInfo" style="margin-top:.8rem"></div>
+          <div class="row" style="margin-top:.8rem">
+            <label>Title <input type="text" id="xTitle" maxlength="80" placeholder="e.g. Unit 6 speaking"></label>
+            <label>Level <select id="xLevel"><option value="">–</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option></select></label>
+          </div>
+        </div>
+
+        <div class="step">
+          <h2 id="timeTitle">4. Timing</h2>
+          <div class="rules">
+            <label style="align-items:center">Speaking time
+              <select id="speakTime" style="font:inherit;padding:.2rem .4rem;margin-left:.4rem"><option value="60">1 minute</option><option value="90">1.5 minutes</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option></select></label>
+            <label style="align-items:center">Thinking time before speaking
+              <select id="thinkTime" style="font:inherit;padding:.2rem .4rem;margin-left:.4rem"><option value="0" selected>None</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select></label>
+            <label><input type="checkbox" id="autoNext" checked><span><b>Go to the next question automatically</b><small>When time is up, the next question appears after a 5-second countdown. You can stop it.</small></span></label>
+            <label><input type="checkbox" id="shuffle"><span><b>Mix up the order</b><small>Show the questions in random order.</small></span></label>
+          </div>
+        </div>
+
+        <div class="err" id="err"></div>
+        <button class="btn" id="go" type="submit">✨ Create questions</button>
+      </form>
+
+      <div class="step saved" id="savedBox" style="margin-top:2rem">
+        <h2>Your saved question sets</h2>
+        <p class="hint">Saved in this browser. Use them again any time.</p>
+        <div class="items" id="saved"></div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="wait">
+      <div>
+        <div class="spin"></div>
+        <h2 style="margin:0;font-family:var(--serif)">Writing your questions…</h2>
+        <p id="waitMsg">This usually takes under a minute.</p>
+        <p id="waitTime" style="font-variant-numeric:tabular-nums"></p>
+      </div>
+    </div>
+
+    <script type="module">
+      import { listSets, saveSet, deleteSet, readSpeakingFile, downloadSet } from "/speaking-lib.js";
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const meta = await fetch("/api/speaking").then(r => r.json());
+      let level = localStorage.getItem("speaking:level") || "B1";
+      $("levels").innerHTML = meta.levels.map(l => `<label class="pill big"><input type="radio" name="level" value="${l}" ${l===level?"checked":""}><span>${l}</span></label>`).join("");
+      $("levels").addEventListener("change", e => { level = e.target.value; try { localStorage.setItem("speaking:level", level); } catch {} });
+      $("themes").innerHTML = meta.themes.map(t => `<label class="pill"><input type="checkbox" name="theme" value="${esc(t)}"><span>${esc(t)}</span></label>`).join("");
+
+      let mode = "ai";
+      function steps() {
+        $("aiSteps").classList.toggle("hidden", mode !== "ai");
+        $("excelStep").classList.toggle("hidden", mode !== "excel");
+        $("timeTitle").textContent = mode === "ai" ? "4. Timing" : "2. Timing";
+        $("go").textContent = mode === "ai" ? "✨ Create questions" : "▶ Start with my questions";
+      }
+      document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
+        mode = b.dataset.mode;
+        document.querySelectorAll(".mode").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+        $("err").textContent = ""; steps();
+      });
+      steps();
+
+      let uploaded = null;
+      $("file").addEventListener("change", async () => {
+        const file = $("file").files[0]; if (!file) return;
+        const info = $("fileInfo"); info.innerHTML = "Reading the file…"; uploaded = null;
+        const list = (arr, cls) => arr.length ? `<ul class="${cls}">${arr.slice(0, 10).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+        try {
+          const r = await readSpeakingFile(file);
+          if (r.questions.length) {
+            uploaded = r;
+            info.innerHTML = `<div class="fileok">✓ ${esc(file.name)}: ${r.questions.length} questions</div>
+              <div class="hint" style="margin:.3rem 0 0">First one: “${esc(r.questions[0].question)}”</div>
+              ${r.errors.length ? `<div class="filebad" style="margin-top:.5rem">Some rows were skipped:</div>${list(r.errors, "filebad")}` : ""}${list(r.warnings, "warn")}`;
+            if (!$("xTitle").value) $("xTitle").value = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+          } else info.innerHTML = `<div class="filebad">This file couldn't be used:</div>${list(r.errors, "filebad")}`;
+        } catch (e) { info.innerHTML = `<div class="filebad">${esc(e.message || "This file couldn't be read. Save it as .xlsx and try again.")}</div>`; }
+        $("file").value = "";
+      });
+
+      function settings() {
+        return { speak: +$("speakTime").value, think: +$("thinkTime").value, autoNext: $("autoNext").checked, shuffle: $("shuffle").checked };
+      }
+
+      function drawSaved() {
+        const sets = listSets();
+        $("savedBox").classList.toggle("hidden", !sets.length);
+        $("saved").innerHTML = sets.map(s => `<article class="item">
+          <div><h3 style="margin:0">${esc(s.title)}</h3><div class="meta">${s.questions.length} questions · ${new Date(s.createdAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</div></div>
+          <div class="acts">
+            <a class="btn ghost" href="/speaking-run?s=${s.id}" style="text-decoration:none">▶ Start</a>
+            <button class="btn ghost" data-xl="${s.id}">⬇ Excel</button>
+            <button class="btn ghost" data-del="${s.id}">Delete</button>
+          </div></article>`).join("");
+      }
+      $("saved").addEventListener("click", e => {
+        const xl = e.target.closest("[data-xl]")?.dataset.xl;
+        if (xl) { const s = listSets().find(x => x.id === xl); if (s) downloadSet(s); return; }
+        const id = e.target.closest("[data-del]")?.dataset.del;
+        if (id && confirm("Delete this question set?")) { deleteSet(id); drawSaved(); }
+      });
+      drawSaved();
+
+      $("f").addEventListener("submit", async e => {
+        e.preventDefault();
+        const err = $("err"); err.textContent = "";
+        if (mode === "excel") {
+          if (!uploaded) { err.textContent = "Upload your Excel file first."; return; }
+          const lvl = $("xLevel").value;
+          const id = saveSet({ title: (lvl ? lvl + " · " : "") + ($("xTitle").value.trim() || "My speaking questions"), level: lvl, source: "excel", createdAt: new Date().toISOString(), settings: settings(), questions: uploaded.questions });
+          location.href = "/speaking-run?s=" + id; return;
+        }
+        const count = Math.round(+$("count").value);
+        if (!(count >= 1 && count <= 30)) { err.textContent = "Choose between 1 and 30 questions."; return; }
+        const themes = [...document.querySelectorAll("input[name=theme]:checked")].map(i => i.value);
+        $("go").disabled = true; $("wait").classList.remove("hidden");
+        const t0 = Date.now();
+        const tick = setInterval(() => { $("waitTime").textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
+        try {
+          const r = await fetch("/api/speaking", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ level, count, themes, extraTheme: $("extra").value }) });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+          const t = [...themes, $("extra").value.trim()].filter(Boolean);
+          const title = `${level} · ${count} questions${t.length ? " · " + t.slice(0, 2).join(", ") + (t.length > 2 ? "…" : "") : ""}`;
+          const id = saveSet({ title, settings: settings(), ...data });
+          location.href = "/speaking-run?s=" + id;
+        } catch (e2) {
+          err.textContent = e2.message; $("wait").classList.add("hidden"); $("go").disabled = false;
+        } finally { clearInterval(tick); }
+      });
+    </script>
+  </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a> · <a href="/results">🔒 Quiz results</a></div>
+  </footer>
+  <script src="/archive.js"></script>
+</body>
+</html>

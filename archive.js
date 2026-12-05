@@ -74,6 +74,12 @@ const ARCHIVE = {
       description: "Two ways to make a game: let AI write multiple-choice questions for your level and topics, or upload your own questions from the Excel template. Edit any question, then run the game on the board with your teams.",
       tags: ["Game", "AI", "Excel", "Grammar", "Vocabulary"]
     },
+    {
+      title: "Speaking questions",
+      link: "/speaking",
+      description: "Show one speaking question at a time on the board, with three prompts and a 2-minute timer, then move on to the next student. Make the questions with AI or upload your own from the Excel template.",
+      tags: ["Speaking", "AI", "Excel"]
+    },
   ]
 };
 
