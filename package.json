@@ -4,6 +4,8 @@
   "type": "module",
   "dependencies": {
     "@vercel/blob": "^2.9.0",
-    "@vercel/functions": "^3.12.1"
+    "@vercel/functions": "^3.12.1",
+    "ai": "^7.1.1",
+    "zod": "^4.6.7"
   }
 }

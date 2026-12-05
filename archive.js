@@ -68,6 +68,12 @@ const ARCHIVE = {
 
   "teacher-tools": [
     // Prompts, templates, apps and tools for other teachers.
+    {
+      title: "Jeopardy game creator",
+      link: "/jeopardy",
+      description: "Choose a level (A1–C1), grammar topics and vocabulary themes. AI writes the multiple-choice questions in about a minute, then you run the game on the board with your teams.",
+      tags: ["Game", "AI", "Grammar", "Vocabulary"]
+    },
   ]
 };
 

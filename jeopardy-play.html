@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jeopardy</title>
+  <meta name="robots" content="noindex">
+  <style>
+    [hidden] { display: none !important; }
+    :root {
+      --bg: #0d1b2a; --board: #13294b; --tile: #1c3d6e; --tile-hi: #26508f; --gold: #f5c84c;
+      --ink: #f4f1ea; --muted: #9fb0c7; --ok: #3ccf7a; --no: #ff6b6b;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+    body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    button { font: inherit; cursor: pointer; }
+
+    .top { display: flex; align-items: center; gap: .8rem; padding: .6rem 1rem; }
+    .top h1 { font-family: var(--serif); font-size: clamp(1rem, 2.2vw, 1.5rem); margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top h1 small { color: var(--gold); font-family: var(--sans); font-weight: 700; margin-right: .5rem; }
+    .tbtn { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15); color: var(--ink); border-radius: 10px; padding: .4rem .75rem; font-size: .9rem; }
+    .tbtn:hover { background: rgba(255,255,255,.14); }
+    .tbtn:disabled { opacity: .35; cursor: default; }
+
+    .board { flex: 1; min-height: 0; display: grid; gap: .5rem; padding: 0 1rem; grid-template-rows: auto repeat(5, 1fr); }
+    .cat { background: var(--board); border-radius: 10px; display: grid; place-items: center; text-align: center; padding: .6rem .4rem; font-weight: 800; text-transform: uppercase; font-size: clamp(.75rem, 1.5vw, 1.15rem); letter-spacing: .03em; min-height: 3.6em; line-height: 1.15; }
+    .tile { background: var(--tile); border: 0; border-radius: 10px; color: var(--gold); font-family: var(--serif); font-weight: 700; font-size: clamp(1.4rem, 4vw, 3.2rem); text-shadow: 0 3px 0 rgba(0,0,0,.35); transition: transform .12s, background .12s; }
+    .tile:hover:not(:disabled) { background: var(--tile-hi); transform: scale(1.03); }
+    .tile:disabled { background: rgba(28,61,110,.25); color: transparent; text-shadow: none; cursor: default; }
+
+    .teams { display: flex; gap: .6rem; padding: .7rem 1rem 1rem; overflow-x: auto; }
+    .team { flex: 1 1 0; min-width: 130px; background: var(--board); border-radius: 12px; padding: .55rem .8rem; border-top: 6px solid var(--c); position: relative; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    .team.turn { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-3px); }
+    .team.turn::before { content: "▶ TURN"; position: absolute; top: -1.35rem; left: .3rem; color: var(--gold); font-size: .72rem; font-weight: 800; letter-spacing: .08em; }
+    .team .nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team .sc { font-family: var(--serif); font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .team .fire { position: absolute; top: .4rem; right: .5rem; font-size: .85rem; }
+    .team .adj { position: absolute; right: .45rem; bottom: .45rem; display: flex; gap: .25rem; opacity: 0; transition: opacity .15s; }
+    .team:hover .adj { opacity: 1; }
+    .team .adj button { background: rgba(255,255,255,.1); border: 0; color: var(--ink); border-radius: 6px; width: 1.8rem; height: 1.6rem; font-size: .8rem; }
+
+    /* Question */
+    .modal { position: fixed; inset: 0; background: rgba(6,12,22,.94); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 2vh 3vw; }
+    .card { width: min(1100px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 1.2rem; }
+    .qhead { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: clamp(.8rem, 1.4vw, 1.05rem); gap: 1rem; }
+    .qhead .pts { color: var(--gold); font-family: var(--serif); font-size: 1.6em; letter-spacing: 0; }
+    .who { text-align: center; font-weight: 800; font-size: clamp(1rem, 2vw, 1.4rem); }
+    .who b { color: var(--c); }
+    .qtext { font-family: var(--serif); font-size: clamp(1.5rem, 3.6vw, 3rem); line-height: 1.25; text-align: center; margin: .2rem 0; }
+    .opts { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+    @media (max-width: 700px) { .opts { grid-template-columns: 1fr; } }
+    .opt { display: flex; gap: .8rem; align-items: center; text-align: left; background: var(--tile); color: var(--ink); border: 3px solid transparent; border-radius: 14px; padding: .9rem 1.1rem; font-size: clamp(1.05rem, 2.2vw, 1.7rem); }
+    .opt b { background: rgba(255,255,255,.12); border-radius: 8px; min-width: 2.2rem; text-align: center; padding: .1rem .3rem; color: var(--gold); }
+    .opt:hover:not(:disabled) { background: var(--tile-hi); }
+    .opt:disabled { cursor: default; }
+    .opt.gone { opacity: .3; }
+    .opt.right { background: rgba(60,207,122,.22); border-color: var(--ok); opacity: 1; }
+    .opt.wrong { background: rgba(255,107,107,.18); border-color: var(--no); opacity: 1; }
+    .timer { height: 10px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden; }
+    .timer i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; }
+    .timer.low i { background: var(--no); }
+    .msg { text-align: center; font-size: clamp(1.1rem, 2.4vw, 1.8rem); font-weight: 800; min-height: 1.4em; }
+    .msg.ok { color: var(--ok); } .msg.no { color: var(--no); } .msg.gold { color: var(--gold); }
+    .expl { text-align: center; color: var(--muted); font-size: clamp(.95rem, 1.8vw, 1.3rem); }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+    .act { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); color: var(--ink); border-radius: 12px; padding: .65rem 1.1rem; font-size: clamp(.95rem, 1.6vw, 1.15rem); font-weight: 600; }
+    .act.main { background: var(--gold); color: #1a1a1a; border-color: var(--gold); }
+    .act.team { border-left: 6px solid var(--c); }
+
+    .dd { text-align: center; }
+    .dd h2 { font-family: var(--serif); color: var(--gold); font-size: clamp(2.5rem, 8vw, 6rem); margin: 0; animation: pop .6s ease; }
+    @keyframes pop { 0% { transform: scale(.3) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: none; opacity: 1; } }
+    .wager { display: flex; justify-content: center; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; font-size: 1.2rem; }
+    .wager input { font: inherit; font-size: 1.6rem; width: 8ch; text-align: center; padding: .3rem; border-radius: 10px; border: 2px solid var(--gold); background: #000; color: var(--ink); }
+
+    .toast { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); background: var(--gold); color: #1a1a1a; font-weight: 800; font-size: clamp(1.2rem, 3vw, 2.2rem); padding: .8rem 1.6rem; border-radius: 16px; z-index: 40; animation: pop .5s ease; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+
+    .win { text-align: center; }
+    .win h2 { font-family: var(--serif); font-size: clamp(2.2rem, 6vw, 4.5rem); color: var(--gold); margin: 0 0 1rem; }
+    .rank { display: grid; gap: .5rem; max-width: 520px; margin: 0 auto 1.5rem; }
+    .rank div { display: flex; justify-content: space-between; background: var(--board); border-left: 8px solid var(--c); border-radius: 10px; padding: .6rem 1rem; font-size: 1.3rem; }
+    .confetti { position: fixed; top: -10px; width: 10px; height: 16px; z-index: 30; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+    /* Answer key (print) */
+    .key { padding: 2rem; max-width: 900px; margin: 0 auto; overflow: auto; background: #fff; color: #111; min-height: 100vh; }
+    .key h1 { font-family: var(--serif); }
+    .key h2 { border-bottom: 2px solid #111; padding-bottom: .2rem; margin-top: 1.6rem; }
+    .key ol { padding-left: 1.2rem; } .key li { margin-bottom: .6rem; }
+    .key .ans { color: #0a7a3c; font-weight: 700; }
+    .key .ex { color: #555; font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <div id="app" hidden style="display:contents">
+    <div class="top">
+      <h1 id="title"></h1>
+      <button class="tbtn" id="undo" title="Undo the last scoring" disabled>↶ Undo</button>
+      <button class="tbtn" id="sound" title="Sound on/off">🔊</button>
+      <button class="tbtn" id="fs">⛶ Full screen</button>
+      <button class="tbtn" id="reset">New round</button>
+      <a class="tbtn" href="/jeopardy" style="text-decoration:none">Exit</a>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="teams" id="teams"></div>
+  </div>
+
+  <div class="modal" id="modal" hidden><div class="card" id="card"></div></div>
+  <div class="msg" id="missing" hidden style="margin:auto;padding:2rem">This game isn't saved in this browser. <a href="/jeopardy" style="color:var(--gold)">Create a new game</a>.</div>
+
+  <script type="module">
+    import { getGame } from "/jeopardy-store.js";
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const params = new URLSearchParams(location.search);
+    const game = getGame(params.get("g") || "");
+    if (!game) { $("missing").hidden = false; throw new Error("no game"); }
+
+    const cats = game.categories, teams = game.teams, rules = game.rules || {};
+    const L = "ABCD";
+
+    // ---------- Answer key view ----------
+    if (params.get("key")) {
+      document.body.style.overflow = "auto";
+      document.body.innerHTML = `<div class="key"><h1>Answer key: ${esc(game.title)}</h1>
+        ${cats.map(c => `<h2>${esc(c.name)}</h2><ol>${c.questions.map(q => `<li><b>${q.points}</b> · ${esc(q.question)}<br>
+          ${q.free ? "<span class='ex'>Free points card</span>" : `${q.options.map((o, i) => `<span class="${i === q.correct ? "ans" : ""}">${L[i]}) ${esc(o)}</span>`).join(" &nbsp; ")}
+          <div class="ex">${esc(q.explanation)}</div>`}</li>`).join("")}</ol>`).join("")}
+        <p><button onclick="print()">Print</button></p></div>`;
+      throw new Error("key view");
+    }
+
+    // ---------- State ----------
+    const SKEY = "jeopardy:play:" + game.id;
+    function fresh() {
+      const dd = [];
+      if (rules.dailyDouble) {
+        const spots = [];
+        cats.forEach((c, ci) => c.questions.forEach((q, qi) => { if (qi > 0 && !q.free) spots.push(ci + "-" + qi); }));
+        while (dd.length < Math.min(2, spots.length)) {
+          const s = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
+          if (!dd.some(d => d.split("-")[0] === s.split("-")[0]) || spots.length < 3) dd.push(s);
+        }
+      }
+      return { scores: teams.map(() => 0), streaks: teams.map(() => 0), used: {}, turn: 0, dd, history: [] };
+    }
+    let st;
+    try { st = JSON.parse(localStorage.getItem(SKEY)) || fresh(); } catch { st = fresh(); }
+    const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(st)); } catch {} };
+    const snapshot = () => JSON.stringify({ scores: st.scores, streaks: st.streaks, used: st.used, turn: st.turn });
+
+    // ---------- Sound ----------
+    let soundOn = localStorage.getItem("jeopardy:sound") !== "off";
+    let ac;
+    function beep(kind) {
+      if (!soundOn) return;
+      try {
+        ac = ac || new AudioContext();
+        const notes = { ok: [523, 659, 784], no: [220, 185], tick: [880], end: [330, 262], dd: [392, 523, 659, 784, 1047], win: [523, 659, 784, 1047, 784, 1047] }[kind] || [440];
+        notes.forEach((f, i) => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = kind === "no" || kind === "end" ? "sawtooth" : "triangle";
+          o.frequency.value = f;
+          const t = ac.currentTime + i * 0.11;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+          o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.2);
+        });
+      } catch {}
+    }
+    function drawSound() { $("sound").textContent = soundOn ? "🔊" : "🔇"; }
+    $("sound").onclick = () => { soundOn = !soundOn; try { localStorage.setItem("jeopardy:sound", soundOn ? "on" : "off"); } catch {} drawSound(); };
+    drawSound();
+
+    // ---------- Board ----------
+    $("title").innerHTML = `<small>${esc(game.level)}</small>${esc(game.title.replace(/^\w\d · /, ""))}`;
+    function drawBoard() {
+      const b = $("board");
+      b.style.gridTemplateColumns = `repeat(${cats.length}, 1fr)`;
+      b.innerHTML = cats.map(c => `<div class="cat">${esc(c.name)}</div>`).join("") +
+        [0, 1, 2, 3, 4].map(qi => cats.map((c, ci) => {
+          const k = ci + "-" + qi;
+          return `<button class="tile" data-k="${k}" ${st.used[k] ? "disabled" : ""} aria-label="${esc(c.name)} for ${c.questions[qi].points}">${c.questions[qi].points}</button>`;
+        }).join("")).join("");
+    }
+    function drawTeams() {
+      $("teams").innerHTML = teams.map((t, i) => `<div class="team ${i === st.turn ? "turn" : ""}" style="--c:${t.color}" data-team="${i}" title="Click to give this team the turn">
+        <div class="nm">${esc(t.name)}</div><div class="sc">${st.scores[i]}</div>
+        ${rules.streak && st.streaks[i] >= 2 ? `<span class="fire">🔥${st.streaks[i]}</span>` : ""}
+        <div class="adj"><button data-adj="-100" data-t="${i}" title="Take 100 points">−</button><button data-adj="100" data-t="${i}" title="Give 100 points">+</button></div></div>`).join("");
+      $("undo").disabled = !st.history.length;
+    }
+    $("teams").addEventListener("click", e => {
+      const a = e.target.closest("[data-adj]");
+      if (a) { e.stopPropagation(); st.history.push(snapshot()); st.scores[+a.dataset.t] += +a.dataset.adj; save(); drawTeams(); return; }
+      const t = e.target.closest("[data-team]");
+      if (t) { st.turn = +t.dataset.team; save(); drawTeams(); }
+    });
+    $("undo").onclick = () => {
+      const last = st.history.pop(); if (!last) return;
+      Object.assign(st, JSON.parse(last)); save(); drawBoard(); drawTeams();
+    };
+    $("reset").onclick = () => {
+      if (!confirm("Start a new round with the same questions? Scores go back to 0.")) return;
+      st = fresh(); save(); drawBoard(); drawTeams();
+    };
+    $("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+
+    function toast(text) {
+      const d = document.createElement("div"); d.className = "toast"; d.textContent = text;
+      document.body.appendChild(d); setTimeout(() => d.remove(), 1800);
+    }
+
+    // ---------- One question ----------
+    let cur = null, timerId = null;
+    function stopTimer() { clearInterval(timerId); timerId = null; }
+    function startTimer() {
+      stopTimer();
+      if (!rules.timer) return;
+      const total = rules.timer * 1000, t0 = Date.now();
+      const bar = $("card").querySelector(".timer"); if (!bar) return;
+      const fill = bar.querySelector("i");
+      let lastSec = rules.timer;
+      timerId = setInterval(() => {
+        const left = Math.max(0, total - (Date.now() - t0));
+        fill.style.transform = `scaleX(${left / total})`;
+        bar.classList.toggle("low", left < 5000);
+        const s = Math.ceil(left / 1000);
+        if (s !== lastSec && s <= 5 && s > 0) beep("tick");
+        lastSec = s;
+        if (left <= 0) { stopTimer(); beep("end"); answer(null); }
+      }, 100);
+    }
+
+    function open(k) {
+      const [ci, qi] = k.split("-").map(Number);
+      const q = cats[ci].questions[qi];
+      cur = { k, ci, qi, q, phase: "answer", team: st.turn, value: q.points, picked: new Set(), before: snapshot(), dd: st.dd.includes(k) };
+      $("modal").hidden = false;
+      if (cur.dd) return showDD();
+      render();
+    }
+
+    function showDD() {
+      beep("dd");
+      const t = teams[cur.team], max = Math.max(st.scores[cur.team], 500);
+      $("card").innerHTML = `<div class="dd"><h2>DAILY DOUBLE!</h2>
+        <div class="who" style="--c:${t.color}"><b>${esc(t.name)}</b>, how many points will you bet?</div>
+        <div class="wager"><span>Bet</span><input id="bet" type="number" min="0" max="${max}" step="100" value="${Math.min(max, cur.q.points * 2)}"><span>(up to ${max})</span></div>
+        <p class="expl">Right answer: win your bet. Wrong answer: you lose nothing.</p>
+        <div class="actions"><button class="act main" id="betOk">Show the question</button></div></div>`;
+      $("betOk").onclick = () => {
+        const v = Math.max(0, Math.min(max, Math.round(+$("bet").value || 0)));
+        cur.value = v || cur.q.points; render();
+      };
+    }
+
+    function render() {
+      const { q } = cur;
+      const t = teams[cur.phase === "steal-answer" ? cur.stealer : cur.team];
+      const c = cats[cur.ci];
+      let who = "";
+      if (cur.phase === "answer") who = `<div class="who" style="--c:${t.color}"><b>${esc(t.name)}</b> is answering${cur.dd ? ` · bet ${cur.value}` : ""}</div>`;
+      if (cur.phase === "steal-answer") who = `<div class="who" style="--c:${t.color}"><b>${esc(t.name)}</b> is stealing for ${Math.round(cur.value / 2)}</div>`;
+
+      const answering = cur.phase === "answer" || cur.phase === "steal-answer";
+      const done = cur.phase === "done";
+      const opts = q.free ? "" : `<div class="opts">${q.options.map((o, i) => {
+        let cls = "";
+        if (done && i === q.correct) cls = "right";
+        else if (cur.picked.has(i)) cls = "wrong";
+        else if (done) cls = "gone";
+        return `<button class="opt ${cls}" data-i="${i}" ${answering && !cur.picked.has(i) ? "" : "disabled"}><b>${L[i]}</b><span>${esc(o)}</span></button>`;
+      }).join("")}</div>`;
+
+      let actions = "";
+      if (q.free && cur.phase === "answer") actions = `<button class="act main" id="freeOk">Give ${cur.value} points</button><button class="act" id="freeNo">No points</button>`;
+      else if (answering) actions = `<button class="act" id="noAns">No answer / time's up</button>`;
+      if (cur.phase === "steal-pick") {
+        actions = teams.map((tm, i) => i === cur.team ? "" : `<button class="act team" style="--c:${tm.color}" data-steal="${i}">${esc(tm.name)} steals</button>`).join("") +
+          `<button class="act" id="noSteal">No steal, show answer</button>`;
+      }
+      if (done) actions = `<button class="act main" id="next">Back to the board ↵</button>`;
+
+      $("card").innerHTML = `
+        <div class="qhead"><span>${esc(c.name)}</span><span class="pts">${cur.dd ? "Daily Double" : cur.q.points}</span></div>
+        ${who}
+        <div class="qtext">${esc(q.question)}</div>
+        ${opts}
+        ${answering && rules.timer && !q.free ? `<div class="timer"><i></i></div>` : ""}
+        <div class="msg ${cur.msgCls || ""}">${cur.msg || ""}</div>
+        ${done && q.explanation ? `<div class="expl">${esc(q.explanation)}</div>` : ""}
+        <div class="actions">${actions}</div>`;
+
+      if (answering && !q.free) startTimer(); else stopTimer();
+    }
+
+    function finish() {
+      cur.phase = "done";
+      st.used[cur.k] = true;
+      st.history.push(cur.before);
+      st.turn = (cur.team + 1) % teams.length;
+      save(); render(); drawTeams();
+    }
+
+    function award(i, pts, msg) {
+      st.scores[i] += pts;
+      cur.msg = msg; cur.msgCls = "ok";
+      if (rules.streak) {
+        st.streaks[i]++;
+        if (st.streaks[i] >= 3) { st.scores[i] += 100; st.streaks[i] = 0; setTimeout(() => toast(`🔥 ${teams[i].name}: 3 in a row! +100`), 500); }
+      }
+    }
+
+    function answer(i) {
+      stopTimer();
+      const q = cur.q;
+      const right = i !== null && i === q.correct;
+      if (i !== null) cur.picked.add(i);
+
+      if (cur.phase === "answer") {
+        if (right) {
+          beep("ok");
+          award(cur.team, cur.value, `Correct! ${teams[cur.team].name} +${cur.value}`);
+          return finish();
+        }
+        beep("no");
+        st.streaks[cur.team] = 0;
+        cur.msg = i === null ? "Time's up!" : "Not quite!"; cur.msgCls = "no";
+        const canSteal = rules.steal && !cur.dd && teams.length > 1;
+        if (canSteal) { cur.phase = "steal-pick"; cur.msg += " Can another team steal?"; cur.msgCls = "gold"; return render(); }
+        return finish();
+      }
+
+      if (cur.phase === "steal-answer") {
+        const half = Math.round(cur.value / 2);
+        if (right) { beep("ok"); award(cur.stealer, half, `Stolen! ${teams[cur.stealer].name} +${half}`); }
+        else { beep("no"); st.streaks[cur.stealer] = 0; cur.msg = i === null ? "Time's up! No points." : "Not quite! No points."; cur.msgCls = "no"; }
+        return finish();
+      }
+    }
+
+    $("card").addEventListener("click", e => {
+      const o = e.target.closest(".opt[data-i]:not(:disabled)");
+      if (o) return answer(+o.dataset.i);
+      const s = e.target.closest("[data-steal]");
+      if (s) { cur.stealer = +s.dataset.steal; cur.phase = "steal-answer"; cur.msg = ""; return render(); }
+      const id = e.target.id;
+      if (id === "noAns") return answer(null);
+      if (id === "noSteal") { cur.msg = "The answer is…"; cur.msgCls = "gold"; return finish(); }
+      if (id === "freeOk") { beep("ok"); award(cur.team, cur.value, `${teams[cur.team].name} +${cur.value}`); return finish(); }
+      if (id === "freeNo") return finish();
+      if (id === "next") return close();
+    });
+
+    function close() {
+      stopTimer();
+      $("modal").hidden = true; cur = null;
+      drawBoard(); drawTeams();
+      const total = cats.length * 5;
+      if (Object.keys(st.used).length >= total) setTimeout(showWinner, 300);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (!cur) return;
+      if (e.target.tagName === "INPUT") { if (e.key === "Enter") $("betOk")?.click(); return; }
+      const k = e.key.toLowerCase();
+      const idx = "abcd".indexOf(k) >= 0 ? "abcd".indexOf(k) : "1234".indexOf(k);
+      if (idx >= 0) $("card").querySelector(`.opt[data-i="${idx}"]:not(:disabled)`)?.click();
+      if (e.key === "Enter") $("next")?.click();
+    });
+
+    $("board").addEventListener("click", e => {
+      const t = e.target.closest(".tile:not(:disabled)");
+      if (t) open(t.dataset.k);
+    });
+
+    function showWinner() {
+      beep("win");
+      const order = teams.map((t, i) => ({ ...t, s: st.scores[i] })).sort((a, b) => b.s - a.s);
+      const top = order.filter(t => t.s === order[0].s);
+      $("modal").hidden = false;
+      $("card").innerHTML = `<div class="win"><h2>${top.length > 1 ? "It's a tie!" : "🏆 " + esc(top[0].name) + " wins!"}</h2>
+        <div class="rank">${order.map((t, i) => `<div style="--c:${t.color}"><span>${i + 1}. ${esc(t.name)}</span><b>${t.s}</b></div>`).join("")}</div>
+        <div class="actions"><button class="act main" id="again">Play again (same questions)</button><a class="act" href="/jeopardy" style="text-decoration:none">New game</a><button class="act" id="closeWin">Close</button></div></div>`;
+      $("again").onclick = () => { st = fresh(); save(); $("modal").hidden = true; drawBoard(); drawTeams(); };
+      $("closeWin").onclick = () => { $("modal").hidden = true; };
+      const colors = ["#f5c84c", "#3ccf7a", "#ff6b6b", "#7cc2c6", "#9b5de5", "#ffffff"];
+      for (let i = 0; i < 120; i++) {
+        const c = document.createElement("i"); c.className = "confetti";
+        c.style.left = Math.random() * 100 + "vw"; c.style.background = colors[i % colors.length];
+        c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * 0.8 + "s";
+        document.body.appendChild(c); setTimeout(() => c.remove(), 5500);
+      }
+    }
+
+    document.title = game.title + " · Jeopardy";
+    $("app").style.display = "contents";
+    $("app").hidden = false;
+    drawBoard(); drawTeams();
+  </script>
+</body>
+</html>
