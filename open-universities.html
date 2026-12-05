@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open Universities · Sema Yıldız Huseynov</title>
+  <meta name="description" content="An interactive globe of the 47 open universities profiled in the Handbook of Open Universities Around the World (Mishra & Panda, 2025).">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/open-universities" aria-current="page">Open Universities</a></li>
+        <li><a href="/presentations">Presentations</a></li>
+        <li><a href="/student-materials">Student Materials</a></li>
+        <li><a href="/teacher-tools">Teacher Tools</a></li>
+        <li><a class="nav-screen" href="/show">🖥 Classroom screen</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head">
+      <h1>Open Universities</h1>
+      <p>The 47 open universities profiled in the <em>Handbook of Open Universities Around the World</em> (Mishra &amp; Panda, 2025). Drag the globe to turn it, scroll or pinch to zoom, point at a pin for a summary and click it for the full profile.</p>
+    </section>
+
+    <section class="ou-stage" aria-label="Interactive globe of open universities">
+      <div id="globe" class="ou-globe"></div>
+      <div id="ou-legend" class="ou-legend" aria-label="Go to a region"></div>
+    </section>
+
+    <section class="ou-list" aria-label="All open universities">
+      <div class="tools">
+        <input id="ou-search" type="search" placeholder="Search by name, country or year…" aria-label="Search open universities">
+      </div>
+      <div id="ou-groups"></div>
+    </section>
+
+    <p class="ou-source">Source: Mishra, S. &amp; Panda, S. (Eds.). (2025). <em>Handbook of open universities around the world</em>. Routledge. <a href="https://doi.org/10.4324/9781003478195" target="_blank" rel="noopener">https://doi.org/10.4324/9781003478195</a>. Figures are the latest the chapters report; openness scores use Mishra's (2023) framework as each chapter's authors applied it.</p>
+  </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a> · <a href="/results">🔒 Quiz results</a></div>
+  </footer>
+  <script src="/archive.js"></script>
+  <script src="/data/open-universities.js"></script>
+  <script src="/vendor/topojson-client.min.js"></script>
+  <script src="/vendor/globe.gl.min.js"></script>
+  <script src="/ou-globe.js"></script>
+</body>
+</html>
