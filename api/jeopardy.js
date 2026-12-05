@@ -116,13 +116,18 @@ export async function POST(request) {
       : "",
     extra ? `The teacher also asked for: ${extra}.` : "",
     `Each category has exactly 5 questions worth ${POINTS.join(", ")} points, in that order.`,
-    `Difficulty rises with points but always stays within ${level}: 100 is easy for a ${level} learner, 500 is a challenge at the top of ${level}.`,
-    "Every question is multiple choice with exactly 4 options and exactly one correct answer. Wrong options must be plausible but clearly wrong for a teacher who checks them.",
-    "Grammar questions: gap-fill sentences (use ___ for the gap), error spotting, or choosing the correct form.",
-    "Vocabulary questions: meanings, gap-fill in context, collocations, opposites, or word forms. Use words that fit the level.",
+    `Difficulty must clearly rise with points, always within ${level}:`,
+    "- 100: a basic, high-frequency item most learners at the level get right.",
+    "- 200-300: typical exam-style items at the level.",
+    "- 400-500: harder items at the top of the level: contrasting forms, common learner errors, trickier contexts or time expressions, less frequent words.",
+    "Every question is multiple choice with exactly 4 options and exactly ONE correct answer.",
+    "Check each question carefully: no other option may also be correct in standard English (for example, never offer both 'was' and 'were' after 'if I' / 'if she'). Wrong options must be plausible mistakes learners really make.",
+    "Grammar question types (mix them): gap-fill sentences with ___ for the gap; 'Which sentence is correct?' with 4 complete sentences as options; choosing the right form in context. Do not write options like 'Change to: ...'.",
+    "Vocabulary question types (mix them): meaning in context, gap-fill, collocations, opposites, word forms. Use words that fit the level.",
     "Keep each question short enough to read aloud in a classroom (under 25 words). Use natural, everyday sentences, varied names and situations, and nothing offensive or culturally insensitive.",
-    "Do not repeat the same target word or sentence across the board.",
-    "Explanation: one short, teacher-friendly sentence saying why the answer is right.",
+    "Do not repeat the same target word, verb or sentence pattern across the board.",
+    "Category names: short and student-friendly (e.g. 'Have you ever…?', 'Airport talk').",
+    "Explanation: one short sentence a teacher can read aloud, explaining the rule or meaning. Do not mention CEFR levels in explanations.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -136,7 +141,7 @@ export async function POST(request) {
       prompt,
       maxRetries: 1,
       providerOptions: {
-        openai: { reasoningEffort: "low" },
+        openai: { reasoningEffort: "medium" },
         gateway: { models: [BACKUP] },
       },
     }));
