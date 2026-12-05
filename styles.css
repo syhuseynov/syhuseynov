@@ -251,6 +251,7 @@ nav a.nav-screen:hover { background: var(--accent-ink); color: #fff; }
   .b-tools { border-color: var(--line); }
 }
 @media (max-width: 760px) {
+  .block .glyph { display: none; }
   .blocks { grid-template-columns: 1fr 1fr; }
   .b-dl { grid-column: span 2; grid-row: span 1; min-height: 220px; }
   .b-about, .b-pres { grid-column: span 1; }
