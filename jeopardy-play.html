@@ -31,7 +31,7 @@
     .tile:hover:not(:disabled) { background: var(--tile-hi); transform: scale(1.03); }
     .tile:disabled { background: rgba(28,61,110,.25); color: transparent; text-shadow: none; cursor: default; }
 
-    .teams { display: flex; gap: .6rem; padding: .7rem 1rem 1rem; overflow-x: auto; }
+    .teams { display: flex; gap: .6rem; padding: 1.6rem 1rem 1rem; overflow-x: auto; overflow-y: visible; }
     .team { flex: 1 1 0; min-width: 130px; background: var(--board); border-radius: 12px; padding: .55rem .8rem; border-top: 6px solid var(--c); position: relative; cursor: pointer; transition: transform .15s, box-shadow .15s; }
     .team.turn { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-3px); }
     .team.turn::before { content: "▶ TURN"; position: absolute; top: -1.35rem; left: .3rem; color: var(--gold); font-size: .72rem; font-weight: 800; letter-spacing: .08em; }
