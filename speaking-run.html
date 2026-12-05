@@ -143,7 +143,7 @@
         <section>
           ${q.theme ? `<div class="theme">${esc(q.theme)}</div>` : ""}
           <h2 class="q ${animate ? "enter" : ""}">${esc(q.question)}</h2>
-          ${q.prompts?.length ? `<ul class="prompts">${q.prompts.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+          ${q.prompts?.length ? `<ul class="prompts">${q.prompts.map(p => `<li>${esc(p.charAt(0).toUpperCase() + p.slice(1))}</li>`).join("")}</ul>` : ""}
         </section>
         <section class="clock">
           <div class="ring" id="ring">
