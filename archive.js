@@ -36,6 +36,10 @@ const ARCHIVE = {
     }
   ],
 
+  "id-philosophy": [
+    // Instructional Design Philosophy of ODE: notes, papers, readings.
+  ],
+
   "presentations": [
     // Conference talks, workshops, seminar slides.
     {
