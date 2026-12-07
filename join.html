@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Join · Live poll</title>
+  <meta name="theme-color" content="#2f4bff">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap">
+  <style>
+    [hidden] { display: none !important; }
+    :root { --bg: #f3f5fb; --paper: #fff; --ink: #0e1b4d; --muted: #56608a; --line: #dde2f1; --accent: #2f4bff; --marker: #ffd54a; --ok: #19a37f; --no: #d64545;
+      --display: "Bricolage Grotesque", system-ui, sans-serif; --sans: "Atkinson Hyperlegible", system-ui, sans-serif; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0a1230; --paper: #111c45; --ink: #eef1ff; --muted: #a5aed6; --line: #243161; --accent: #8b9cff; } }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 1.1rem; line-height: 1.5;
+      padding: max(1rem, env(safe-area-inset-top)) 1.1rem max(1.5rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+    .wrap { width: 100%; max-width: 520px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.4rem; color: var(--muted); font-weight: 700; font-size: .95rem; }
+    header b { color: var(--ink); letter-spacing: .1em; }
+    h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 6.5vw, 2rem); line-height: 1.15; margin: 0 0 1.2rem; }
+    .center { margin: auto 0; text-align: center; }
+    .center h1 { margin-bottom: .6rem; }
+    .muted { color: var(--muted); }
+    #codeIn { font: inherit; font-family: var(--display); font-weight: 800; font-size: 2.4rem; letter-spacing: .3em; text-transform: uppercase; text-align: center;
+      width: 100%; padding: .5rem .3rem .5rem .8rem; border: 3px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); margin: 1rem 0; }
+    #codeIn:focus { outline: none; border-color: var(--accent); }
+    .btn { font: inherit; font-weight: 700; font-size: 1.15rem; width: 100%; padding: 1rem; border-radius: 16px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+    .btn:disabled { opacity: .5; }
+    @media (prefers-color-scheme: dark) { .btn { color: #0a1230; } }
+    .opts { display: grid; gap: .7rem; }
+    .opt { font: inherit; text-align: left; display: flex; gap: .8rem; align-items: center; padding: 1rem 1.1rem; border-radius: 16px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+    .opt b { flex: none; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 10px; background: var(--marker); color: #0e1b4d; }
+    .opt:active { transform: scale(.98); }
+    .opt.chosen { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--paper)); }
+    .opt:disabled { cursor: default; }
+    .opt:disabled:not(.chosen) { opacity: .45; }
+    textarea { width: 100%; font: inherit; font-size: 1.2rem; padding: .9rem 1rem; border-radius: 16px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); resize: none; margin-bottom: .7rem; }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .sent { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
+    .sent span { background: var(--marker); color: #0e1b4d; font-weight: 700; padding: .25rem .75rem; border-radius: 999px; }
+    .msg { min-height: 1.5em; margin: .8rem 0; font-weight: 700; text-align: center; }
+    .msg.ok { color: var(--ok); } .msg.no { color: var(--no); }
+    .big { font-size: 3.5rem; line-height: 1; margin-bottom: .6rem; }
+    .dots::after { content: ""; animation: dots 1.4s steps(4) infinite; }
+    @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><span>Live poll</span><span id="hdrCode"></span></header>
+    <div id="view" style="flex:1;display:flex;flex-direction:column"></div>
+  </div>
+
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    let device = localStorage.getItem("live:device");
+    if (!device) { device = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("live:device", device); }
+
+    const fromUrl = !!new URLSearchParams(location.search).get("r");
+    let code = (new URLSearchParams(location.search).get("r") || localStorage.getItem("live:lastCode") || "").toUpperCase();
+    let state = null, timer = 0;
+    const ansKey = () => `live:ans:${code}:${state?.qid}`;
+    const getAns = () => { try { return JSON.parse(localStorage.getItem(ansKey())); } catch { return null; } };
+    const setAns = v => { try { localStorage.setItem(ansKey(), JSON.stringify(v)); } catch {} };
+
+    function showCodeEntry(msg) {
+      clearInterval(timer); state = null; $("hdrCode").textContent = "";
+      $("view").innerHTML = `<div class="center">
+        <h1>Join the class poll</h1><p class="muted">Type the code on the board.</p>
+        <input id="codeIn" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Code" value="${esc(msg ? "" : code)}">
+        <button class="btn" id="joinBtn">Join</button>
+        <div class="msg no" id="jmsg">${esc(msg || "")}</div></div>`;
+      $("joinBtn").onclick = () => { const v = $("codeIn").value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(v)) { $("jmsg").textContent = "The code has 5 characters."; return; } code = v; start(true); };
+      $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") $("joinBtn").click(); });
+      $("codeIn").focus();
+    }
+
+    async function fetchState() {
+      const r = await fetch("/api/live?code=" + code, { cache: "no-store" });
+      if (r.status === 404 || r.status === 400) throw Object.assign(new Error("gone"), { gone: true });
+      if (!r.ok) throw new Error("net");
+      return r.json();
+    }
+
+    async function start(manual) {
+      try {
+        state = await fetchState();
+        localStorage.setItem("live:lastCode", code);
+        history.replaceState(null, "", "/join?r=" + code);
+        $("hdrCode").innerHTML = `Code <b>${code}</b>`;
+        render();
+        clearInterval(timer);
+        timer = setInterval(poll, 2500);
+      } catch (e) { if (e.gone && !fromUrl && !manual && !state) { localStorage.removeItem("live:lastCode"); code = ""; return showCodeEntry(); } showCodeEntry(e.gone ? "No poll with that code. Check the board." : "No connection. Try again."); }
+    }
+
+    async function poll() {
+      if (document.hidden) return;
+      try {
+        const s = await fetchState();
+        const changed = !state || s.qid !== state.qid || s.open !== state.open;
+        state = s;
+        if (changed) render();
+      } catch (e) { if (e.gone) showCodeEntry("This poll has ended."); }
+    }
+
+    function render() {
+      const a = getAns();
+      const closed = !state.open;
+      if (state.type === "poll") {
+        $("view").innerHTML = `<h1>${esc(state.question)}</h1>
+          <div class="opts">${state.options.map((o, i) => `<button class="opt ${a?.choice === i ? "chosen" : ""}" data-i="${i}" ${a || closed ? "disabled" : ""}><b>${"ABCDEF"[i]}</b><span>${esc(o)}</span></button>`).join("")}</div>
+          <div class="msg ${a ? "ok" : closed ? "no" : ""}" id="msg">${a ? "✓ Your answer was sent. Look at the board!" : closed ? "Answers are closed." : ""}</div>`;
+        $("view").querySelector(".opts").onclick = async e => {
+          const b = e.target.closest(".opt:not(:disabled)"); if (!b) return;
+          const choice = +b.dataset.i;
+          $("view").querySelectorAll(".opt").forEach(x => x.disabled = true);
+          b.classList.add("chosen"); $("msg").textContent = "Sending…"; $("msg").className = "msg";
+          try {
+            const r = await fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "vote", code, qid: state.qid, device, choice }) });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok || d.already) { setAns({ choice }); $("msg").textContent = d.already ? "You have already answered this one." : "✓ Your answer was sent. Look at the board!"; $("msg").className = "msg ok"; }
+            else { if (d.moved) return poll(); throw new Error(d.error); }
+          } catch (err) {
+            $("msg").textContent = err.message && err.message !== "undefined" ? err.message : "Couldn't send. Try again."; $("msg").className = "msg no";
+            $("view").querySelectorAll(".opt").forEach(x => x.disabled = false); b.classList.remove("chosen");
+          }
+        };
+        return;
+      }
+
+      // word cloud
+      const sent = a?.words || [];
+      const left = state.perStudent - sent.length;
+      $("view").innerHTML = `<h1>${esc(state.question)}</h1>
+        ${sent.length ? `<div class="muted">You sent:</div><div class="sent">${sent.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : ""}
+        ${left > 0 && !closed ? `<textarea id="w" rows="2" maxlength="40" placeholder="Type a word or a few words"></textarea>
+          <button class="btn" id="send">Send</button>
+          <div class="muted" style="text-align:center;margin-top:.5rem">${left === 1 ? "You can send 1 more answer." : `You can send ${left} answers.`}</div>` : ""}
+        <div class="msg ${left <= 0 ? "ok" : closed ? "no" : ""}" id="msg">${left <= 0 ? "✓ Thanks! Look at the board." : closed ? "Answers are closed." : ""}</div>`;
+      const btn = $("send");
+      if (!btn) return;
+      $("w").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); btn.click(); } });
+      btn.onclick = async () => {
+        const w = $("w").value.replace(/\s+/g, " ").trim();
+        if (!w) { $("w").focus(); return; }
+        btn.disabled = true; $("msg").textContent = "Sending…"; $("msg").className = "msg";
+        try {
+          const r = await fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "words", code, qid: state.qid, device, words: [w] }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) { if (d.moved) return poll(); throw new Error(d.error); }
+          setAns({ words: [...sent, w] }); render();
+        } catch (err) { btn.disabled = false; $("msg").textContent = err.message && err.message !== "undefined" ? err.message : "Couldn't send. Try again."; $("msg").className = "msg no"; }
+      };
+      $("w").focus();
+    }
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && state) poll(); });
+    if (/^[A-Z2-9]{5}$/.test(code)) start(); else showCodeEntry();
+  </script>
+</body>
+</html>

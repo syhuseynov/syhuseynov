@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@upstash/redis": "^1.41.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.12.1",
     "ai": "^7.1.1",

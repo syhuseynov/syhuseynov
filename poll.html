@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live poll and word cloud · Sema Yıldız Huseynov</title>
+  <meta name="description" content="Tools and templates for teachers.">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .setup { max-width: 860px; padding-bottom: 3rem; }
+    .step { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+    .step h2 { font-family: var(--serif); font-size: 1.25rem; margin: 0 0 .2rem; }
+    .step .hint { color: var(--muted); font-size: .9rem; margin: 0 0 .8rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .pill { position: relative; }
+    .pill input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .pill span { display: inline-block; padding: .45rem .85rem; border: 1px solid var(--line); border-radius: 999px; font-size: .92rem; background: var(--bg); color: var(--ink); cursor: pointer; user-select: none; }
+    .pill input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--paper); font-weight: 600; }
+    .pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pill.big span { font-size: 1.15rem; padding: .6rem 1.3rem; font-weight: 700; }
+    .group { margin: .7rem 0 0; }
+    .group > b { display: block; font-size: .82rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .4rem; }
+    .group.here > b { color: var(--accent); }
+    details.more { margin-top: .6rem; }
+    details.more summary { cursor: pointer; color: var(--accent); font-size: .92rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+    .row label { font-size: .95rem; }
+    .row select, .row input[type=number], .row input[type=text], .teams input { font: inherit; padding: .45rem .65rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .5rem; margin-top: .7rem; }
+    .teams input { width: 100%; border-left: 6px solid var(--c); }
+    .rules { display: grid; gap: .6rem; }
+    .rules label { display: flex; gap: .6rem; align-items: flex-start; }
+    .rules input[type=checkbox] { margin-top: .3rem; accent-color: var(--accent); }
+    .rules small { color: var(--muted); display: block; }
+    .btn { font: inherit; font-weight: 700; font-size: 1.1rem; background: var(--accent); color: var(--paper); border: 0; border-radius: 12px; padding: .85rem 1.8rem; cursor: pointer; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.ghost { background: none; color: var(--accent); border: 1px solid var(--accent); font-size: .88rem; padding: .35rem .8rem; }
+    .err { color: #c95b5b; min-height: 1.3em; margin: .6rem 0; }
+    .hidden { display: none !important; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-bottom: 1.2rem; }
+    @media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
+    .mode { text-align: left; background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; color: var(--ink); font: inherit; cursor: pointer; }
+    .mode b { display: block; font-size: 1.1rem; margin-bottom: .2rem; }
+    .mode small { color: var(--muted); }
+    .mode.on { border-color: var(--accent); background: var(--accent-soft); }
+    .fileok { color: #2f8a57; font-weight: 600; } .filebad { color: #c95b5b; }
+    #fileInfo ul { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .92rem; }
+    #fileInfo .warn { color: var(--muted); }
+    .overlay { position: fixed; inset: 0; background: rgba(10,14,18,.82); display: grid; place-items: center; z-index: 50; color: #fff; text-align: center; padding: 1rem; }
+    .overlay .spin { width: 54px; height: 54px; border: 5px solid rgba(255,255,255,.2); border-top-color: #7cc2c6; border-radius: 50%; animation: sp 1s linear infinite; margin: 0 auto 1.2rem; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    .overlay p { color: #c9d3d6; margin: .4rem 0 0; }
+    .saved .item { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    .saved .acts { display: flex; gap: .4rem; flex-wrap: wrap; }
+  </style>
+  <style>
+    .qcard { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: .9rem; }
+    .qcard.cloud { border-left-color: var(--mint); }
+    .qtop { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
+    .qtop .num { font-family: var(--serif); font-weight: 800; font-size: 1.2rem; margin-right: .3rem; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .seg button { font: inherit; font-size: .88rem; font-weight: 700; border: 0; background: var(--bg); color: var(--muted); padding: .35rem .8rem; cursor: pointer; }
+    .seg button.on { background: var(--ink); color: var(--bg); }
+    .qcard textarea, .qcard input[type=text] { width: 100%; font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    .qcard textarea { min-height: 2.8rem; resize: vertical; font-size: 1.05rem; }
+    .opts { display: grid; gap: .4rem; margin-top: .5rem; }
+    .opts .o { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: .4rem; align-items: center; }
+    .opts .o b { color: var(--muted); text-align: center; }
+    .x { background: none; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 0 .4rem; }
+    .x:hover { color: #c95b5b; }
+    .addrow { display: flex; flex-wrap: wrap; gap: .5rem; margin: .3rem 0 1.2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">Sema Yıldız Huseynov</a>
+      <button class="menu-toggle" aria-expanded="false" aria-label="Open menu">Menu</button>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About me</a></li>
+        <li><a href="/distance-learning">Distance Learning</a></li>
+        <li><a href="/presentations">Presentations</a></li>
+        <li><a href="/student-materials">Student Materials</a></li>
+        <li><a href="/teacher-tools" aria-current="page">Teacher Tools</a></li>
+        <li><a class="nav-screen" href="/show">🖥 Classroom screen</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="page-head">
+      <p style="margin:0 0 .6rem"><a href="/teacher-tools" style="text-decoration:none">← Teacher Tools</a></p>
+      <h1>Live poll and word cloud</h1>
+      <p>Students join from their phones with a short code. Their answers appear on the board as they come in.</p>
+    </section>
+
+    <div class="setup">
+      <div class="step">
+        <h2>Your questions</h2>
+        <p class="hint">Prepare one or more questions. On the board you can go through them one by one, or add a new one on the spot.</p>
+      </div>
+      <div id="list"></div>
+      <div class="addrow">
+        <button class="btn ghost" data-add="poll">＋ Poll question</button>
+        <button class="btn ghost" data-add="cloud">＋ Word cloud question</button>
+      </div>
+      <div class="err" id="err"></div>
+      <button class="btn" id="go">▶ Start live session</button>
+      <p class="hint" style="margin-top:1rem">Your questions are saved in this browser, so they'll be here next time.</p>
+    </div>
+
+    <script type="module">
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const L = "ABCDEF";
+      let list;
+      try { list = JSON.parse(localStorage.getItem("live:draft")) || null; } catch {}
+      if (!Array.isArray(list) || !list.length) list = [
+        { type: "cloud", question: "What is one word that describes your weekend?", perStudent: 3 },
+        { type: "poll", question: "How confident do you feel about the present perfect?", options: ["Very confident", "Quite confident", "Not sure", "I need more practice"] },
+      ];
+      const save = () => { try { localStorage.setItem("live:draft", JSON.stringify(list)); } catch {} };
+
+      function draw() {
+        $("list").innerHTML = list.map((q, i) => `
+          <div class="qcard ${q.type}" data-i="${i}">
+            <div class="qtop">
+              <span class="num">${i + 1}</span>
+              <span class="seg"><button class="${q.type === "poll" ? "on" : ""}" data-type="poll">Poll</button><button class="${q.type === "cloud" ? "on" : ""}" data-type="cloud">Word cloud</button></span>
+              <span style="flex:1"></span>
+              ${i > 0 ? `<button class="x" data-move="-1" title="Move up">↑</button>` : ""}
+              ${i < list.length - 1 ? `<button class="x" data-move="1" title="Move down">↓</button>` : ""}
+              <button class="x" data-del title="Delete question">✕</button>
+            </div>
+            <textarea data-f="question" placeholder="${q.type === "poll" ? "Your question" : "e.g. What comes to mind when you hear 'summer'?"}" maxlength="300">${esc(q.question)}</textarea>
+            ${q.type === "poll" ? `<div class="opts">${(q.options || ["", ""]).map((o, j) => `
+                <div class="o"><b>${L[j]}</b><input type="text" data-opt="${j}" value="${esc(o)}" maxlength="120" placeholder="Option ${L[j]}">
+                ${(q.options || []).length > 2 ? `<button class="x" data-delopt="${j}" title="Remove option">✕</button>` : "<span></span>"}</div>`).join("")}
+              ${(q.options || []).length < 6 ? `<button class="btn ghost" data-addopt style="justify-self:start;font-size:.85rem;padding:.25rem .7rem">＋ Option</button>` : ""}</div>`
+            : `<div class="row" style="margin-top:.6rem"><label>Each student can send
+                <select data-f="perStudent">${[1, 2, 3].map(n => `<option ${q.perStudent == n ? "selected" : ""}>${n}</option>`).join("")}</select> answer(s)</label>
+                <span class="hint" style="margin:0">Short answers: a word or a few words.</span></div>`}
+          </div>`).join("");
+      }
+      draw();
+
+      $("list").addEventListener("input", e => {
+        const card = e.target.closest(".qcard"); if (!card) return;
+        const q = list[+card.dataset.i];
+        if (e.target.dataset.f) q[e.target.dataset.f] = e.target.dataset.f === "perStudent" ? +e.target.value : e.target.value;
+        if (e.target.dataset.opt !== undefined) q.options[+e.target.dataset.opt] = e.target.value;
+        save();
+      });
+      $("list").addEventListener("change", e => { if (e.target.dataset.f === "perStudent") { list[+e.target.closest(".qcard").dataset.i].perStudent = +e.target.value; save(); } });
+      $("list").addEventListener("click", e => {
+        const card = e.target.closest(".qcard"); if (!card) return;
+        const i = +card.dataset.i, q = list[i], t = e.target;
+        if (t.dataset.type) { q.type = t.dataset.type; if (q.type === "poll" && !q.options) q.options = ["", ""]; if (q.type === "cloud" && !q.perStudent) q.perStudent = 3; }
+        else if (t.dataset.del !== undefined) { if (list.length > 1 || confirm("Delete the only question?")) list.splice(i, 1); if (!list.length) list.push({ type: "poll", question: "", options: ["", ""] }); }
+        else if (t.dataset.move) { const j = i + +t.dataset.move; [list[i], list[j]] = [list[j], list[i]]; }
+        else if (t.dataset.addopt !== undefined) q.options.push("");
+        else if (t.dataset.delopt !== undefined) q.options.splice(+t.dataset.delopt, 1);
+        else return;
+        save(); draw();
+      });
+      document.querySelector(".addrow").addEventListener("click", e => {
+        const type = e.target.dataset.add; if (!type) return;
+        list.push(type === "poll" ? { type, question: "", options: ["", ""] } : { type, question: "", perStudent: 3 });
+        save(); draw();
+        document.querySelector(".qcard:last-child textarea")?.focus();
+      });
+
+      $("go").onclick = async () => {
+        const err = $("err"); err.textContent = "";
+        const ready = list.map(q => ({ ...q, question: q.question.trim(), options: q.type === "poll" ? (q.options || []).map(o => o.trim()).filter(Boolean) : undefined }))
+          .filter(q => q.question && (q.type === "cloud" || q.options.length >= 2));
+        if (!ready.length) { err.textContent = "Write at least one question (polls need two options)."; return; }
+        if (ready.length < list.length && !confirm(`${list.length - ready.length} unfinished question(s) will be left out. Start anyway?`)) return;
+        $("go").disabled = true; $("go").textContent = "Starting…";
+        try {
+          const r = await fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", question: ready[0] }) });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "Couldn't start. Try again.");
+          localStorage.setItem("live:session:" + d.code, JSON.stringify({ key: d.key, list: ready, idx: 0, started: Date.now() }));
+          location.href = "/poll-board?r=" + d.code;
+        } catch (e) { err.textContent = e.message; $("go").disabled = false; $("go").textContent = "▶ Start live session"; }
+      };
+    </script>
+  </main>
+  <footer>
+    <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a> · <a href="/results">🔒 Quiz results</a></div>
+  </footer>
+  <script src="/archive.js"></script>
+</body>
+</html>

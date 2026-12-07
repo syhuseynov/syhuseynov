@@ -80,6 +80,12 @@ const ARCHIVE = {
       description: "Show one speaking question at a time on the board, with three prompts and a 2-minute timer, then move on to the next student. Make the questions with AI or upload your own from the Excel template.",
       tags: ["Speaking", "AI", "Excel"]
     },
+    {
+      title: "Live poll and word cloud",
+      link: "/poll",
+      description: "Ask a question on the board; students answer from their phones with a 5-letter code or QR. Poll results show as live bars, short answers build a word cloud. You can hide any answer.",
+      tags: ["Live", "Speaking", "Warm-up"]
+    },
   ]
 };
 

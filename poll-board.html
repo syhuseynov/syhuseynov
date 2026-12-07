@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live poll</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    [hidden] { display: none !important; }
+    :root {
+      --bg: #0a1230; --panel: #111c45; --line: #243161; --ink: #eef1ff; --muted: #a5aed6;
+      --accent: #8b9cff; --marker: #ffd54a; --mint: #3fd8b9; --no: #ff7b7b;
+      --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+    body { display: grid; grid-template-columns: minmax(230px, 22vw) 1fr; grid-template-rows: 1fr auto; height: 100vh; overflow: hidden; }
+    button { font: inherit; cursor: pointer; }
+
+    .join { grid-row: 1 / 3; background: var(--panel); border-right: 1px solid var(--line); padding: 1.6rem 1.3rem; display: flex; flex-direction: column; gap: 1rem; align-items: center; text-align: center; }
+    .join .how { color: var(--muted); font-size: clamp(.9rem, 1.2vw, 1.05rem); }
+    .join .url { font-weight: 700; font-size: clamp(1rem, 1.5vw, 1.3rem); }
+    .join .code { font-family: var(--display); font-weight: 800; font-size: clamp(2.4rem, 4.6vw, 4.2rem); letter-spacing: .12em; color: var(--marker); line-height: 1; }
+    .join .qr { background: #fff; border-radius: 14px; padding: .6rem; width: min(100%, 220px); }
+    .join .qr svg, .join .qr img { display: block; width: 100%; height: auto; }
+    .join .people { margin-top: auto; font-size: clamp(1rem, 1.5vw, 1.25rem); color: var(--muted); }
+    .join .people b { display: block; font-family: var(--display); font-size: clamp(2.2rem, 4vw, 3.4rem); color: var(--ink); line-height: 1; }
+
+    main { padding: clamp(1.2rem, 3vh, 2.4rem) clamp(1.2rem, 3vw, 3rem); display: flex; flex-direction: column; min-height: 0; }
+    .meta { color: var(--muted); font-weight: 700; display: flex; gap: .8rem; align-items: center; margin-bottom: .6rem; }
+    .pill { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .65rem; font-size: .85rem; }
+    .pill.closed { border-color: var(--no); color: var(--no); }
+    h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 3.6vw, 3.2rem); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 1.4rem; }
+    .results { flex: 1; min-height: 0; position: relative; }
+
+    .bars { display: grid; gap: clamp(.6rem, 1.6vh, 1.1rem); }
+    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1rem; align-items: end; }
+    .bar .label { font-size: clamp(1.05rem, 2vw, 1.6rem); font-weight: 700; }
+    .bar .label b { color: var(--marker); margin-right: .5rem; }
+    .bar .num { font-family: var(--display); font-weight: 800; font-size: clamp(1.1rem, 2.2vw, 1.8rem); font-variant-numeric: tabular-nums; }
+    .bar .num small { color: var(--muted); font-weight: 600; font-size: .7em; margin-left: .3rem; }
+    .bar .track { grid-column: 1 / -1; height: clamp(16px, 3.2vh, 30px); background: rgba(255,255,255,.07); border-radius: 999px; overflow: hidden; }
+    .bar .fill { height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+    .bar.top .fill { background: var(--marker); }
+
+    .cloud { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: .3rem 1.1rem; height: 100%; overflow: hidden; padding: 1rem; }
+    .cloud button { background: none; border: 0; color: var(--c); font-family: var(--display); font-weight: 800; line-height: 1.05; padding: .1rem .2rem; border-radius: 8px; transition: font-size .5s ease, opacity .2s; animation: pop .4s ease both; }
+    .cloud button:hover { background: rgba(255,255,255,.06); text-decoration: line-through; opacity: .8; }
+    @keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+    .wait, .veil { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: clamp(1.1rem, 2.2vw, 1.6rem); }
+    .veil b { display: block; font-family: var(--display); color: var(--ink); font-size: clamp(2rem, 5vw, 4rem); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .8rem clamp(1.2rem, 3vw, 3rem) 1.1rem; border-top: 1px solid var(--line); }
+    .cb { background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: .55rem 1rem; font-weight: 700; font-size: .95rem; }
+    .cb:hover { background: rgba(255,255,255,.13); }
+    .cb:disabled { opacity: .35; cursor: default; }
+    .cb.main { background: var(--marker); color: #0a1230; border-color: var(--marker); }
+    .spacer { flex: 1; }
+    .note { color: var(--muted); font-size: .85rem; }
+
+    dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem; width: min(560px, 92vw); }
+    dialog::backdrop { background: rgba(5, 9, 25, .7); }
+    dialog h2 { margin: 0 0 .8rem; font-family: var(--display); }
+    dialog textarea, dialog select { width: 100%; font: inherit; padding: .6rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin-bottom: .7rem; }
+    dialog .row { display: flex; gap: .5rem; justify-content: flex-end; }
+    .missing { grid-column: 1 / -1; margin: auto; text-align: center; padding: 2rem; }
+    .missing a { color: var(--marker); }
+
+    @media (max-width: 760px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; overflow: auto; height: auto; min-height: 100vh; }
+      .join { grid-row: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); }
+      .join .qr { width: 120px; } .join .people { margin: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <aside class="join" id="join">
+    <div class="how">Join on your phone</div>
+    <div class="url">syhuseynov.vercel.app/join</div>
+    <div class="how">and type the code</div>
+    <div class="code" id="code"></div>
+    <div class="qr" id="qr" aria-label="QR code to join"></div>
+    <div class="people"><b id="people">0</b><span id="peopleLbl">answers</span></div>
+  </aside>
+
+  <main>
+    <div class="meta"><span id="qpos"></span><span class="pill" id="state"></span></div>
+    <h1 id="question"></h1>
+    <div class="results" id="results"></div>
+  </main>
+
+  <div class="controls">
+    <button class="cb" id="prev" title="Previous question">◀</button>
+    <button class="cb main" id="next">Next question ▶</button>
+    <button class="cb" id="add">＋ New question</button>
+    <span class="spacer"></span>
+    <span class="note" id="hiddenNote"></span>
+    <button class="cb" id="show"></button>
+    <button class="cb" id="open"></button>
+    <button class="cb" id="clear">Clear answers</button>
+    <button class="cb" id="fs">⛶</button>
+    <a class="cb" href="/poll" style="text-decoration:none">Exit</a>
+  </div>
+
+  <dialog id="dlg">
+    <h2>New question</h2>
+    <select id="dType"><option value="poll">Poll (choose an option)</option><option value="cloud">Word cloud (short answers)</option></select>
+    <textarea id="dQ" rows="2" placeholder="Your question" maxlength="300"></textarea>
+    <textarea id="dO" rows="4" placeholder="Options, one per line (2 to 6)"></textarea>
+    <div class="row"><button class="cb" id="dCancel" type="button">Cancel</button><button class="cb main" id="dAsk" type="button">Ask now</button></div>
+  </dialog>
+
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const code = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
+    const SKEY = "live:session:" + code;
+    let sess;
+    try { sess = JSON.parse(localStorage.getItem(SKEY)); } catch {}
+    if (!/^[A-Z2-9]{5}$/.test(code) || !sess?.key) {
+      document.body.innerHTML = `<div class="missing">This live session isn't open in this browser. <a href="/poll">Start a new one</a>.</div>`;
+      throw 0;
+    }
+    const saveSess = () => { try { localStorage.setItem(SKEY, JSON.stringify(sess)); } catch {} };
+    let showResults = sess.showResults !== false;
+    let data = null, busy = false;
+
+    // join panel
+    $("code").textContent = code;
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(location.origin + "/join?r=" + code);
+      qr.make();
+      $("qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    } catch { $("qr").hidden = true; }
+
+    async function call(body) {
+      const r = await fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, key: sess.key, ...body }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(d.error || "error"), { status: r.status });
+      return d;
+    }
+
+    const COLORS = ["#ffd54a", "#8b9cff", "#3fd8b9", "#ff9f7a", "#f2f4ff", "#c7a6ff", "#7fd1ff"];
+
+    function render() {
+      if (!data) return;
+      $("question").textContent = data.question;
+      const inList = sess.idx >= 0 && sess.idx < sess.list.length;
+      $("qpos").textContent = inList ? `Question ${sess.idx + 1} of ${sess.list.length}` : "Extra question";
+      $("state").textContent = data.open ? (data.type === "poll" ? "Poll · open" : "Word cloud · open") : "Answers closed";
+      $("state").className = "pill" + (data.open ? "" : " closed");
+      $("people").textContent = data.people;
+      $("peopleLbl").textContent = data.people === 1 ? "person answered" : "people answered";
+      $("open").textContent = data.open ? "⏸ Stop answers" : "▶ Open answers";
+      $("show").textContent = showResults ? "🙈 Hide results" : "👀 Show results";
+      $("prev").disabled = !(sess.idx > 0);
+      $("next").disabled = !(sess.idx < sess.list.length - 1);
+      $("hiddenNote").textContent = data.hidden ? `${data.hidden} hidden` : "";
+
+      const box = $("results");
+      if (!showResults) { box.innerHTML = `<div class="veil"><div><b>${data.people}</b>${data.people === 1 ? "answer so far" : "answers so far"}</div></div>`; return; }
+
+      if (data.type === "poll") {
+        const total = data.votes.reduce((a, b) => a + b, 0), max = Math.max(...data.votes);
+        if (!box.querySelector(".bars") || box.dataset.qid != data.qid) {
+          box.dataset.qid = data.qid;
+          box.innerHTML = `<div class="bars">${data.options.map((o, i) => `<div class="bar" data-i="${i}"><div class="label"><b>${"ABCDEF"[i]}</b>${esc(o)}</div><div class="num"></div><div class="track"><div class="fill"></div></div></div>`).join("")}</div>`;
+        }
+        data.votes.forEach((v, i) => {
+          const row = box.querySelector(`.bar[data-i="${i}"]`);
+          const pct = total ? Math.round(v / total * 100) : 0;
+          row.querySelector(".num").innerHTML = `${v}<small>${pct}%</small>`;
+          row.querySelector(".fill").style.width = (total ? v / total * 100 : 0) + "%";
+          row.classList.toggle("top", total > 0 && v === max);
+        });
+        return;
+      }
+
+      // word cloud
+      if (!data.words.length) { box.innerHTML = `<div class="wait">Waiting for answers…</div>`; box.dataset.qid = data.qid; return; }
+      const max = data.words[0].n, min = data.words[data.words.length - 1].n;
+      const size = n => { const t = max === min ? 1 : (n - min) / (max - min); return (1.3 + t * 3.7).toFixed(2) + "rem"; };
+      // biggest words in the middle
+      const sorted = [...data.words], arranged = [];
+      sorted.forEach((w, i) => (i % 2 ? arranged.push(w) : arranged.unshift(w)));
+      const scale = Math.min(1, Math.max(.55, 26 / Math.max(26, data.words.length)));
+      box.innerHTML = `<div class="cloud">${arranged.map((w, i) => `<button data-word="${esc(w.key)}" title="Click to hide this answer (${w.n})" style="--c:${COLORS[w.text.length % COLORS.length]};font-size:calc(${size(w.n)} * ${scale})">${esc(w.text)}</button>`).join("")}</div>`;
+      box.dataset.qid = data.qid;
+    }
+
+    async function refresh() {
+      if (busy) return;
+      try { data = await call({ action: "results" }); render(); }
+      catch (e) { if (e.status === 404 || e.status === 403) { document.body.innerHTML = `<div class="missing">This live session has ended. <a href="/poll">Start a new one</a>.</div>`; clearInterval(timer); } }
+    }
+    const timer = setInterval(() => { if (!document.hidden) refresh(); }, 2000);
+    refresh();
+
+    async function ask(q, idx) {
+      busy = true;
+      try { await call({ action: "question", question: q }); sess.idx = idx; saveSess(); }
+      catch (e) { alert(e.message); }
+      busy = false; refresh();
+    }
+    $("next").onclick = () => { if (sess.idx < sess.list.length - 1) ask(sess.list[sess.idx + 1], sess.idx + 1); };
+    $("prev").onclick = () => {
+      if (sess.idx > 0 && confirm("Go back to the previous question? Answers start again from zero.")) ask(sess.list[sess.idx - 1], sess.idx - 1);
+    };
+    $("open").onclick = async () => { busy = true; try { await call({ action: "open", open: !data.open }); } catch {} busy = false; refresh(); };
+    $("show").onclick = () => { showResults = !showResults; sess.showResults = showResults; saveSess(); render(); };
+    $("clear").onclick = async () => { if (!confirm("Clear all answers to this question?")) return; busy = true; try { await call({ action: "clear" }); } catch {} busy = false; refresh(); };
+    $("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+    $("results").addEventListener("click", async e => {
+      const w = e.target.closest("[data-word]"); if (!w) return;
+      if (!confirm(`Hide “${w.textContent}” from the board?`)) return;
+      busy = true; try { await call({ action: "hide", word: w.dataset.word }); } catch {} busy = false; refresh();
+    });
+
+    // new question on the spot
+    const dlg = $("dlg");
+    const syncDlg = () => { $("dO").hidden = $("dType").value !== "poll"; };
+    $("dType").onchange = syncDlg;
+    $("add").onclick = () => { $("dQ").value = ""; $("dO").value = ""; syncDlg(); dlg.showModal(); $("dQ").focus(); };
+    $("dCancel").onclick = () => dlg.close();
+    $("dAsk").onclick = async () => {
+      const type = $("dType").value, question = $("dQ").value.trim();
+      const options = $("dO").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 6);
+      if (!question || (type === "poll" && options.length < 2)) { alert(type === "poll" ? "Write a question and at least two options." : "Write a question."); return; }
+      dlg.close();
+      await ask(type === "poll" ? { type, question, options } : { type, question, perStudent: 3 }, -1);
+    };
+
+    document.addEventListener("keydown", e => {
+      if (dlg.open || e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowRight") $("next").click();
+      else if (e.key === "ArrowLeft") $("prev").click();
+      else if (e.key.toLowerCase() === "f") $("fs").click();
+      else if (e.key.toLowerCase() === "h") $("show").click();
+    });
+  </script>
+</body>
+</html>
