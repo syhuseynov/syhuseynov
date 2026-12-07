@@ -448,11 +448,11 @@ footer a:hover { color: var(--marker); }
 .article-list li:nth-child(10n+10) .article-link { --c: #7cb518; }
 .article-link {
   border-left: 6px solid var(--c, var(--accent));
-  border-color: color-mix(in srgb, var(--c, var(--accent)) 30%, var(--line));
+  border-color: color-mix(in srgb, var(--c, var(--accent)) 40%, var(--line));
   border-left-color: var(--c, var(--accent));
-  background: color-mix(in srgb, var(--c, var(--accent)) 9%, var(--paper));
+  background: color-mix(in srgb, var(--c, var(--accent)) 15%, var(--paper));
 }
-.article-link:hover { background: color-mix(in srgb, var(--c, var(--accent)) 15%, var(--paper)); }
+.article-link:hover { background: color-mix(in srgb, var(--c, var(--accent)) 23%, var(--paper)); }
 @media (prefers-color-scheme: dark) {
   .article-link { background: color-mix(in srgb, var(--c, var(--accent)) 16%, var(--paper)); }
   .article-link:hover { background: color-mix(in srgb, var(--c, var(--accent)) 24%, var(--paper)); }
