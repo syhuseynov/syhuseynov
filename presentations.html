@@ -29,15 +29,26 @@
   <main class="wrap">
     <section class="page-head">
       <h1>Presentations</h1>
-      <p>Slides, handouts and recordings from conferences, seminars and workshops.</p>
-      <p style="margin-top:1rem"><a class="chip" href="/present" style="text-decoration:none;background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:600">▶ Present from your phone</a>
-        <a class="chip" href="/show" style="text-decoration:none;margin-left:.4rem">🖥 Classroom screen</a></p>
+      <p>Slides from my talks, seminars and course presentations. Any deck here can be presented in class and controlled from a phone.</p>
     </section>
+
+    <section class="howto" aria-label="How to present from your phone">
+      <ol>
+        <li><b>On your phone</b> open a deck below and tap <em>Present</em>. You get a 5-letter code.</li>
+        <li><b>On the classroom computer</b> open the classroom screen and type the code.</li>
+        <li><b>Change slides from your phone</b> and read your notes while you talk.</li>
+      </ol>
+      <div class="howto-actions">
+        <a class="button" href="/present">▶ Present from your phone</a>
+        <a class="button ghost" href="/show">🖥 Open the classroom screen</a>
+      </div>
+    </section>
+
     <div class="tools">
       <input id="search" type="search" placeholder="Search…" aria-label="Search this page">
       <div id="chips" class="tools"></div>
     </div>
-    <div id="items" class="items" data-section="presentations"></div>
+    <div id="items" class="items decks" data-section="presentations"></div>
   </main>
   <footer>
     <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a> · <a href="/results">🔒 Quiz results</a></div>

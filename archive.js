@@ -136,6 +136,7 @@ const ARCHIVE = {
       return;
     }
 
+    if (list.classList.contains("decks")) { renderDecks(shown); return; }
     list.innerHTML = shown.map(i => {
       const ext = i.link && /^https?:/.test(i.link);
       const target = ext ? ' target="_blank" rel="noopener"' : "";
@@ -152,6 +153,45 @@ const ARCHIVE = {
         <a class="open" style="margin-left:1rem" href="/present?deck=${encodeURIComponent(i.slides)}">Present</a>` : ""}
       </article>`;
     }).join("");
+  }
+
+  // Presentations: one card per deck with the first slide as a cover
+  function renderDecks(shown) {
+    list.innerHTML = shown.map(i => {
+      const pdf = i.slides ? "/" + i.slides.replace(/^\//, "") : "";
+      return `<article class="deck">
+        ${pdf ? `<a class="cover" href="${esc(pdf)}" target="_blank" rel="noopener" aria-label="View slides: ${esc(i.title)}">
+          <canvas data-pdf="${esc(pdf)}"></canvas><span class="count" data-count-for="${esc(pdf)}"></span></a>` : ""}
+        <div class="deck-body">
+          ${i.date ? `<div class="meta">${esc(i.date)}</div>` : ""}
+          <h3>${esc(i.title)}</h3>
+          ${i.description ? `<p>${esc(i.description)}</p>` : ""}
+          ${(i.tags || []).length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+          <div class="deck-actions">
+            ${pdf ? `<a class="button" href="/present?deck=${encodeURIComponent(i.slides)}">▶ Present</a>
+            <a class="button ghost" href="${esc(pdf)}" target="_blank" rel="noopener">View slides</a>` : ""}
+            ${i.link ? `<a class="button ghost" href="${esc(i.link)}" target="_blank" rel="noopener">Open</a>` : ""}
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+    drawCovers();
+  }
+
+  async function drawCovers() {
+    const canvases = [...list.querySelectorAll("canvas[data-pdf]")];
+    if (!canvases.length) return;
+    try {
+      const { loadDeck, drawPage } = await import("/present-lib.js");
+      for (const c of canvases) {
+        const pdf = await loadDeck(c.dataset.pdf);
+        const box = c.parentElement.getBoundingClientRect();
+        await drawPage(pdf, 1, c, box.width || 480, box.height || 270);
+        const n = list.querySelector(`[data-count-for="${CSS.escape(c.dataset.pdf)}"]`);
+        if (n) n.textContent = pdf.numPages + " slides";
+        c.parentElement.classList.add("ready");
+      }
+    } catch { /* covers are optional */ }
   }
 
   render();
