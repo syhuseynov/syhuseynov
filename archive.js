@@ -191,7 +191,7 @@ const ARCHIVE = {
         if (n) n.textContent = pdf.numPages + " slides";
         c.parentElement.classList.add("ready");
       }
-    } catch { /* covers are optional */ }
+    } catch (e) { console.warn("Slide covers could not be drawn:", e); }
   }
 
   render();
