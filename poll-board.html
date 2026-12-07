@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live poll</title>
+  <title>Live board</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -70,10 +70,71 @@
     .missing { grid-column: 1 / -1; margin: auto; text-align: center; padding: 2rem; }
     .missing a { color: var(--marker); }
 
+    .bar.right .fill { background: var(--mint); }
+    .bar.right .label::after { content: "✓"; color: var(--mint); margin-left: .5rem; }
+    .bar.wrong { opacity: .55; }
+    .sub { color: var(--muted); font-size: clamp(.95rem, 1.4vw, 1.15rem); margin: -1rem 0 1rem; }
+
+    /* quiz while the clock runs */
+    .clock { display: flex; align-items: center; gap: 1.4rem; margin-bottom: 1.2rem; }
+    .clock .sec { font-family: var(--display); font-weight: 800; font-size: clamp(3rem, 8vw, 6.5rem); line-height: 1; color: var(--marker); font-variant-numeric: tabular-nums; min-width: 2ch; }
+    .clock .sec.low { color: var(--no); }
+    .clock .tbar { flex: 1; height: 14px; background: rgba(255,255,255,.08); border-radius: 999px; overflow: hidden; }
+    .clock .tbar i { display: block; height: 100%; background: var(--marker); border-radius: 999px; }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.6rem, 1.5vw, 1rem); }
+    .tile { background: var(--t); color: #0a1230; border-radius: 16px; padding: clamp(.8rem, 2vh, 1.4rem) 1.2rem; font-size: clamp(1.1rem, 2.2vw, 1.8rem); font-weight: 700; display: flex; gap: .8rem; align-items: center; }
+    .tile b { font-family: var(--display); font-size: 1.3em; opacity: .7; }
+
+    /* scale */
+    .scale { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: end; height: 100%; }
+    .avg { text-align: center; padding-bottom: 2.4rem; }
+    .avg b { display: block; font-family: var(--display); font-size: clamp(3rem, 8vw, 6rem); color: var(--marker); line-height: 1; }
+    .avg span { color: var(--muted); }
+    .cols { display: flex; align-items: flex-end; gap: clamp(.3rem, 1vw, .9rem); height: min(100%, 52vh); }
+    .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .4rem; }
+    .col .n { font-family: var(--display); font-weight: 800; font-size: clamp(1rem, 1.8vw, 1.5rem); }
+    .col .stick { width: 100%; background: var(--accent); border-radius: 10px 10px 4px 4px; min-height: 4px; transition: height .6s cubic-bezier(.2,.8,.2,1); }
+    .col.top .stick { background: var(--marker); }
+    .col .v { font-weight: 700; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.3rem); }
+    .ends { display: flex; justify-content: space-between; color: var(--muted); grid-column: 2; margin-top: -1.2rem; font-weight: 700; }
+
+    /* open answers */
+    .wall { columns: 3 260px; column-gap: 1rem; height: 100%; overflow: auto; padding-right: .3rem; }
+    .card { break-inside: avoid; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 14px; padding: .8rem 1rem; margin: 0 0 1rem; font-size: clamp(1rem, 1.7vw, 1.35rem); line-height: 1.35; cursor: pointer; animation: pop .4s ease both; width: 100%; text-align: left; color: var(--ink); }
+    .card.old { animation: none; }
+    .card:hover { opacity: .7; text-decoration: line-through; }
+
+    /* Q&A */
+    .qa { display: grid; gap: .7rem; height: 100%; overflow: auto; align-content: start; padding-right: .3rem; }
+    .qi { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; }
+    .qi .likes { font-family: var(--display); font-weight: 800; font-size: clamp(1.3rem, 2.4vw, 2rem); color: var(--marker); min-width: 3ch; text-align: center; }
+    .qi .likes small { display: block; font-size: .45em; color: var(--muted); font-family: var(--sans); }
+    .qi .t { font-size: clamp(1.05rem, 1.9vw, 1.5rem); }
+    .qi.done { opacity: .45; }
+    .qi.done .t { text-decoration: line-through; }
+    .qi .acts { display: flex; gap: .3rem; }
+    .qi .acts button { background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: .3rem .7rem; font-size: .85rem; font-weight: 700; }
+
+    /* leaderboard */
+    .board { position: fixed; inset: 0; background: rgba(5, 9, 25, .93); display: grid; place-items: center; z-index: 40; padding: 2rem; }
+    .board > div { width: min(760px, 100%); }
+    .board h2 { font-family: var(--display); font-size: clamp(2rem, 5vw, 3.6rem); margin: 0 0 1.4rem; text-align: center; }
+    .lb { display: grid; gap: .7rem; }
+    .lb div { display: grid; grid-template-columns: 3ch 1fr auto; gap: 1rem; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1.2rem; font-size: clamp(1.2rem, 2.6vw, 2rem); font-weight: 700; animation: pop .45s ease both; }
+    .lb div:nth-child(1) { border-color: var(--marker); background: color-mix(in srgb, var(--marker) 18%, var(--panel)); }
+    .lb .r { font-family: var(--display); color: var(--marker); }
+    .lb .p { font-family: var(--display); font-variant-numeric: tabular-nums; }
+    .board .close { display: block; margin: 1.4rem auto 0; }
+    dialog label { display: block; margin-bottom: .7rem; color: var(--muted); font-size: .95rem; }
+    dialog .inline { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; margin-bottom: .7rem; }
+    dialog .inline select { width: auto; margin: 0; }
+    dialog input[type=text] { font: inherit; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+
     @media (max-width: 760px) {
       body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; overflow: auto; height: auto; min-height: 100vh; }
       .join { grid-row: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); }
       .join .qr { width: 120px; } .join .people { margin: 0; }
+      .tiles { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
@@ -95,23 +156,39 @@
   </main>
 
   <div class="controls">
-    <button class="cb" id="prev" title="Previous question">◀</button>
+    <button class="cb" id="prev" title="Previous question (←)">◀</button>
     <button class="cb main" id="next">Next question ▶</button>
     <button class="cb" id="add">＋ New question</button>
     <span class="spacer"></span>
     <span class="note" id="hiddenNote"></span>
+    <button class="cb" id="reveal" hidden>⏹ Stop timer</button>
+    <button class="cb" id="restart" hidden>↻ Run again</button>
+    <button class="cb" id="lbBtn" hidden>🏆 Leaderboard</button>
     <button class="cb" id="show"></button>
     <button class="cb" id="open"></button>
     <button class="cb" id="clear">Clear answers</button>
-    <button class="cb" id="fs">⛶</button>
+    <button class="cb" id="xls" title="Download all answers as an Excel file">⬇ Excel</button>
+    <button class="cb" id="fs" title="Full screen (F)">⛶</button>
     <a class="cb" href="/poll" style="text-decoration:none">Exit</a>
   </div>
 
+  <div class="board" id="board" hidden><div><h2>Leaderboard</h2><div class="lb" id="lb"></div><button class="cb main close" id="lbClose">Close</button></div></div>
+
   <dialog id="dlg">
     <h2>New question</h2>
-    <select id="dType"><option value="poll">Poll (choose an option)</option><option value="cloud">Word cloud (short answers)</option></select>
+    <select id="dType">
+      <option value="poll">Poll (choose an option)</option>
+      <option value="quiz">Quiz (one correct answer, timer, points)</option>
+      <option value="scale">Scale (rate from 1 to 5 or 10)</option>
+      <option value="cloud">Word cloud (short answers)</option>
+      <option value="open">Open answer (sentences)</option>
+      <option value="qa">Q&amp;A (students ask, others like)</option>
+    </select>
     <textarea id="dQ" rows="2" placeholder="Your question" maxlength="300"></textarea>
     <textarea id="dO" rows="4" placeholder="Options, one per line (2 to 6)"></textarea>
+    <div class="inline" id="dQuiz"><span>Correct answer</span><select id="dCorrect"></select><span>Time</span><select id="dSec"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select><span>seconds</span></div>
+    <label id="dMulti"><input type="checkbox" id="dMultiCb"> Students can choose more than one</label>
+    <div class="inline" id="dScale"><span>From 1 to</span><select id="dMax"><option>5</option><option>10</option></select><input type="text" id="dMinL" placeholder="1 = Not at all" maxlength="40"><input type="text" id="dMaxL" placeholder="top = Completely" maxlength="40"></div>
     <div class="row"><button class="cb" id="dCancel" type="button">Cancel</button><button class="cb main" id="dAsk" type="button">Ask now</button></div>
   </dialog>
 
@@ -128,9 +205,11 @@
     }
     const saveSess = () => { try { localStorage.setItem(SKEY, JSON.stringify(sess)); } catch {} };
     let showResults = sess.showResults !== false;
-    let data = null, busy = false;
+    let data = null, busy = false, offset = 0, revealing = false;
+    const NAMES = { poll: "Poll", quiz: "Quiz", scale: "Scale", cloud: "Word cloud", open: "Open answers", qa: "Q&A" };
+    const COLORS = ["#ffd54a", "#8b9cff", "#3fd8b9", "#ff9f7a", "#f2f4ff", "#c7a6ff", "#7fd1ff"];
+    const TILE = ["#ff8a8a", "#8bb4ff", "#ffd54a", "#5fe0b5", "#d1a6ff", "#ffb27a"];
 
-    // join panel
     $("code").textContent = code;
     try {
       const qr = qrcode(0, "M");
@@ -142,109 +221,251 @@
     async function call(body) {
       const r = await fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, key: sess.key, ...body }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw Object.assign(new Error(d.error || "error"), { status: r.status });
+      if (!r.ok) throw Object.assign(new Error(d.error || "Something went wrong."), { status: r.status });
       return d;
     }
 
-    const COLORS = ["#ffd54a", "#8b9cff", "#3fd8b9", "#ff9f7a", "#f2f4ff", "#c7a6ff", "#7fd1ff"];
+    const left = () => data?.type === "quiz" ? data.startedAt + data.seconds * 1000 - (Date.now() + offset) : 0;
+    const running = () => data?.type === "quiz" && !data.revealed && data.open;
+
+    function bars(box, labels, votes, base, opts = {}) {
+      const max = Math.max(0, ...votes);
+      if (box.dataset.view !== "bars" + data.qid + (opts.correct ?? "")) {
+        box.dataset.view = "bars" + data.qid + (opts.correct ?? "");
+        box.innerHTML = (opts.sub ? `<p class="sub">${opts.sub}</p>` : "") + `<div class="bars">${labels.map((o, i) => `<div class="bar${opts.correct === undefined ? "" : i === opts.correct ? " right" : " wrong"}" data-i="${i}"><div class="label"><b>${"ABCDEF"[i]}</b>${esc(o)}</div><div class="num"></div><div class="track"><div class="fill"></div></div></div>`).join("")}</div>`;
+      }
+      votes.forEach((v, i) => {
+        const row = box.querySelector(`.bar[data-i="${i}"]`);
+        const pct = base ? Math.round(v / base * 100) : 0;
+        row.querySelector(".num").innerHTML = `${v}<small>${pct}%</small>`;
+        row.querySelector(".fill").style.width = pct + "%";
+        if (opts.correct === undefined) row.classList.toggle("top", base > 0 && v === max);
+      });
+    }
 
     function render() {
       if (!data) return;
+      const t = data.type;
       $("question").textContent = data.question;
       const inList = sess.idx >= 0 && sess.idx < sess.list.length;
       $("qpos").textContent = inList ? `Question ${sess.idx + 1} of ${sess.list.length}` : "Extra question";
-      $("state").textContent = data.open ? (data.type === "poll" ? "Poll · open" : "Word cloud · open") : "Answers closed";
+      $("state").textContent = t === "quiz" && data.revealed ? "Quiz · answer shown" : data.open ? `${NAMES[t]} · open` : "Answers closed";
       $("state").className = "pill" + (data.open ? "" : " closed");
       $("people").textContent = data.people;
-      $("peopleLbl").textContent = data.people === 1 ? "person answered" : "people answered";
+      $("peopleLbl").textContent = t === "qa" ? (data.people === 1 ? "question" : "questions") : data.people === 1 ? "person answered" : "people answered";
       $("open").textContent = data.open ? "⏸ Stop answers" : "▶ Open answers";
+      $("open").hidden = t === "quiz";
       $("show").textContent = showResults ? "🙈 Hide results" : "👀 Show results";
+      $("show").hidden = t === "quiz" || t === "qa";
+      $("reveal").hidden = !running();
+      $("restart").hidden = !(t === "quiz" && data.revealed);
+      $("lbBtn").hidden = t !== "quiz" && !sess.hadQuiz;
       $("prev").disabled = !(sess.idx > 0);
       $("next").disabled = !(sess.idx < sess.list.length - 1);
       $("hiddenNote").textContent = data.hidden ? `${data.hidden} hidden` : "";
 
       const box = $("results");
-      if (!showResults) { box.innerHTML = `<div class="veil"><div><b>${data.people}</b>${data.people === 1 ? "answer so far" : "answers so far"}</div></div>`; return; }
+      if (t === "quiz") return renderQuiz(box);
+      if (t === "qa") return renderQa(box);
+      if (!showResults) { box.dataset.view = ""; box.innerHTML = `<div class="veil"><div><b>${data.people}</b>${data.people === 1 ? "answer so far" : "answers so far"}</div></div>`; return; }
 
-      if (data.type === "poll") {
-        const total = data.votes.reduce((a, b) => a + b, 0), max = Math.max(...data.votes);
-        if (!box.querySelector(".bars") || box.dataset.qid != data.qid) {
-          box.dataset.qid = data.qid;
-          box.innerHTML = `<div class="bars">${data.options.map((o, i) => `<div class="bar" data-i="${i}"><div class="label"><b>${"ABCDEF"[i]}</b>${esc(o)}</div><div class="num"></div><div class="track"><div class="fill"></div></div></div>`).join("")}</div>`;
+      if (t === "poll") {
+        const total = data.votes.reduce((a, b) => a + b, 0);
+        return bars(box, data.options, data.votes, data.multi ? data.people : total, data.multi ? { sub: "Students could choose more than one. % = share of people who chose it." } : {});
+      }
+      if (t === "scale") return renderScale(box);
+      if (t === "open") return renderOpen(box);
+      renderCloud(box);
+    }
+
+    function renderQuiz(box) {
+      if (running()) {
+        const ms = Math.max(0, left()), sec = Math.ceil(ms / 1000);
+        if (box.dataset.view !== "clock" + data.qid + data.startedAt) {
+          box.dataset.view = "clock" + data.qid + data.startedAt;
+          box.innerHTML = `<div class="clock"><div class="sec" id="sec"></div><div class="tbar"><i id="tbar"></i></div></div>
+            <div class="tiles">${data.options.map((o, i) => `<div class="tile" style="--t:${TILE[i]}"><b>${"ABCDEF"[i]}</b>${esc(o)}</div>`).join("")}</div>`;
         }
-        data.votes.forEach((v, i) => {
-          const row = box.querySelector(`.bar[data-i="${i}"]`);
-          const pct = total ? Math.round(v / total * 100) : 0;
-          row.querySelector(".num").innerHTML = `${v}<small>${pct}%</small>`;
-          row.querySelector(".fill").style.width = (total ? v / total * 100 : 0) + "%";
-          row.classList.toggle("top", total > 0 && v === max);
-        });
+        $("sec").textContent = sec;
+        $("sec").classList.toggle("low", sec <= 5);
+        $("tbar").style.width = (ms / (data.seconds * 1000) * 100) + "%";
+        if (ms <= 0 && !revealing) { $("sec").textContent = "0"; revealing = true; setTimeout(doReveal, 1600); }
         return;
       }
+      const total = data.votes.reduce((a, b) => a + b, 0);
+      const right = data.correct !== undefined ? data.votes[data.correct] : 0;
+      bars(box, data.options, data.votes, total, { correct: data.correct, sub: data.correct !== undefined ? `${right} of ${total} got it right.` : "" });
+    }
+    async function doReveal() {
+      try { await call({ action: "reveal" }); sess.hadQuiz = true; saveSess(); } catch {}
+      revealing = false; await refresh();
+    }
+    setInterval(() => { if (running()) renderQuiz($("results")); }, 200);
 
-      // word cloud: redraw only when the words or counts change, and animate only new words
-      const sig = data.qid + "|" + data.words.map(w => w.key + ":" + w.n).join(",");
-      if (box.dataset.sig === sig && box.querySelector(".cloud, .wait")) return;
-      box.dataset.sig = sig;
-      if (box.dataset.qid != data.qid) seen = new Set();
-      if (!data.words.length) { box.innerHTML = `<div class="wait">Waiting for answers…</div>`; box.dataset.qid = data.qid; return; }
+    function renderScale(box) {
+      const max = Math.max(0, ...data.votes);
+      if (box.dataset.view !== "scale" + data.qid) {
+        box.dataset.view = "scale" + data.qid;
+        box.innerHTML = `<div class="scale"><div class="avg"><b id="avg">–</b><span>average</span></div>
+          <div class="cols">${data.votes.map((_, i) => `<div class="col" data-i="${i}"><span class="n"></span><div class="stick"></div><span class="v">${i + 1}</span></div>`).join("")}</div>
+          ${data.minLabel || data.maxLabel ? `<div class="ends"><span>${esc(data.minLabel)}</span><span>${esc(data.maxLabel)}</span></div>` : ""}</div>`;
+      }
+      $("avg").textContent = data.average == null ? "–" : data.average.toFixed(1);
+      data.votes.forEach((v, i) => {
+        const c = box.querySelector(`.col[data-i="${i}"]`);
+        c.querySelector(".n").textContent = v;
+        c.querySelector(".stick").style.height = (max ? v / max * 85 : 0) + "%";
+        c.classList.toggle("top", max > 0 && v === max);
+      });
+    }
+
+    let seen = new Set(), seenQid = null;
+    const fresh = () => { if (seenQid !== data.qid) { seen = new Set(); seenQid = data.qid; } };
+    function renderOpen(box) {
+      fresh();
+      const sig = "open" + data.qid + "|" + data.items.map(x => x.id).join(",");
+      if (box.dataset.view === sig) return;
+      box.dataset.view = sig;
+      if (!data.items.length) { box.innerHTML = `<div class="wait">Waiting for answers…</div>`; return; }
+      box.innerHTML = `<div class="wall">${data.items.map(x => `<button class="card${seen.has(x.id) ? " old" : ""}" data-hide="${esc(x.id)}" title="Click to hide" style="--c:${COLORS[x.text.length % COLORS.length]}">${esc(x.text)}</button>`).join("")}</div>`;
+      data.items.forEach(x => seen.add(x.id));
+    }
+
+    function renderCloud(box) {
+      fresh();
+      const sig = "cloud" + data.qid + "|" + data.words.map(w => w.key + ":" + w.n).join(",");
+      if (box.dataset.view === sig) return;
+      box.dataset.view = sig;
+      if (!data.words.length) { box.innerHTML = `<div class="wait">Waiting for answers…</div>`; return; }
       const max = data.words[0].n, min = data.words[data.words.length - 1].n;
       const size = n => { const t = max === min ? 1 : (n - min) / (max - min); return (1.3 + t * 3.7).toFixed(2) + "rem"; };
-      // biggest words in the middle
-      const sorted = [...data.words], arranged = [];
-      sorted.forEach((w, i) => (i % 2 ? arranged.push(w) : arranged.unshift(w)));
+      const arranged = [];
+      data.words.forEach((w, i) => (i % 2 ? arranged.push(w) : arranged.unshift(w)));
       const scale = Math.min(1, Math.max(.55, 26 / Math.max(26, data.words.length)));
-      box.innerHTML = `<div class="cloud">${arranged.map((w, i) => `<button data-word="${esc(w.key)}" class="${seen.has(w.key) ? "old" : ""}" title="Click to hide this answer (${w.n})" style="--c:${COLORS[w.text.length % COLORS.length]};font-size:calc(${size(w.n)} * ${scale})">${esc(w.text)}</button>`).join("")}</div>`;
-      box.dataset.qid = data.qid;
+      box.innerHTML = `<div class="cloud">${arranged.map(w => `<button data-word="${esc(w.key)}" class="${seen.has(w.key) ? "old" : ""}" title="Click to hide this answer (${w.n})" style="--c:${COLORS[w.text.length % COLORS.length]};font-size:calc(${size(w.n)} * ${scale})">${esc(w.text)}</button>`).join("")}</div>`;
       data.words.forEach(w => seen.add(w.key));
     }
-    let seen = new Set();
+
+    function renderQa(box) {
+      const sig = "qa" + data.qid + "|" + data.items.map(x => x.id + ":" + x.votes + ":" + x.answered).join(",");
+      if (box.dataset.view === sig) return;
+      box.dataset.view = sig;
+      if (!data.items.length) { box.innerHTML = `<div class="wait">Students can send their questions now.</div>`; return; }
+      box.innerHTML = `<div class="qa">${data.items.map(x => `<div class="qi${x.answered ? " done" : ""}">
+        <div class="likes">${x.votes}<small>${x.votes === 1 ? "like" : "likes"}</small></div><div class="t">${esc(x.text)}</div>
+        <div class="acts"><button data-done="${esc(x.id)}" data-undo="${x.answered ? 1 : ""}">${x.answered ? "↺ Not answered" : "✓ Answered"}</button><button data-hide="${esc(x.id)}">Hide</button></div></div>`).join("")}</div>`;
+    }
 
     async function refresh() {
       if (busy) return;
-      try { data = await call({ action: "results" }); render(); }
-      catch (e) { if (e.status === 404 || e.status === 403) { document.body.innerHTML = `<div class="missing">This live session has ended. <a href="/poll">Start a new one</a>.</div>`; clearInterval(timer); } }
+      try {
+        const t0 = Date.now();
+        data = await call({ action: "results" });
+        offset = data.now - (t0 + Date.now()) / 2;
+        render();
+      } catch (e) {
+        if (e.status === 404 || e.status === 403) { document.body.innerHTML = `<div class="missing">This live session has ended. <a href="/poll">Start a new one</a>.</div>`; clearInterval(timer); }
+      }
     }
     const timer = setInterval(() => { if (!document.hidden) refresh(); }, 2000);
     refresh();
 
+    async function act(body) { busy = true; try { await call(body); } catch (e) { alert(e.message); } busy = false; await refresh(); }
     async function ask(q, idx) {
       busy = true;
-      try { await call({ action: "question", question: q }); sess.idx = idx; saveSess(); }
+      try { await call({ action: "question", question: q }); sess.idx = idx; if (q.type === "quiz") sess.hadQuiz = true; saveSess(); }
       catch (e) { alert(e.message); }
-      busy = false; refresh();
+      busy = false; revealing = false; refresh();
     }
     $("next").onclick = () => { if (sess.idx < sess.list.length - 1) ask(sess.list[sess.idx + 1], sess.idx + 1); };
-    $("prev").onclick = () => {
-      if (sess.idx > 0 && confirm("Go back to the previous question? Answers start again from zero.")) ask(sess.list[sess.idx - 1], sess.idx - 1);
-    };
-    $("open").onclick = async () => { busy = true; try { await call({ action: "open", open: !data.open }); } catch {} busy = false; refresh(); };
+    $("prev").onclick = () => { if (sess.idx > 0 && confirm("Go back to the previous question? Answers start again from zero.")) ask(sess.list[sess.idx - 1], sess.idx - 1); };
+    $("open").onclick = () => act({ action: "open", open: !data.open });
     $("show").onclick = () => { showResults = !showResults; sess.showResults = showResults; saveSess(); render(); };
-    $("clear").onclick = async () => { if (!confirm("Clear all answers to this question?")) return; busy = true; try { await call({ action: "clear" }); } catch {} busy = false; refresh(); };
+    $("clear").onclick = () => { if (confirm(data.type === "quiz" ? "Clear all answers to this question and take back its points? The timer starts again." : "Clear all answers to this question?")) act({ action: "clear" }); };
+    $("reveal").onclick = () => { if (!revealing) { revealing = true; doReveal(); } };
+    $("restart").onclick = () => { if (confirm("Run this question again? Students who already answered can't answer twice; use Clear answers to start from zero.")) act({ action: "restart" }); };
     $("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
     $("results").addEventListener("click", async e => {
-      const w = e.target.closest("[data-word]"); if (!w) return;
-      if (!confirm(`Hide “${w.textContent}” from the board?`)) return;
-      busy = true; try { await call({ action: "hide", word: w.dataset.word }); } catch {} busy = false; refresh();
+      const w = e.target.closest("[data-word]"), h = e.target.closest("[data-hide]"), d = e.target.closest("[data-done]");
+      if (w) { if (confirm(`Hide “${w.textContent}” from the board?`)) act({ action: "hide", word: w.dataset.word }); }
+      else if (h) { if (data.type === "qa" || confirm("Hide this answer from the board?")) act({ action: "hide", id: h.dataset.hide }); }
+      else if (d) act({ action: "answered", id: d.dataset.done, undo: !!d.dataset.undo });
     });
+
+    // leaderboard
+    $("lbBtn").onclick = async () => {
+      try {
+        const { top } = await call({ action: "leaderboard", limit: 5 });
+        $("lb").innerHTML = top.length ? top.map((p, i) => `<div style="animation-delay:${(top.length - i) * .25}s"><span class="r">${i + 1}</span><span>${esc(p.name)}</span><span class="p">${p.score}</span></div>`).join("") : `<p style="text-align:center;color:var(--muted)">No points yet.</p>`;
+        $("board").hidden = false;
+      } catch (e) { alert(e.message); }
+    };
+    $("lbClose").onclick = () => { $("board").hidden = true; };
+
+    // Excel of the whole session
+    $("xls").onclick = async () => {
+      const btn = $("xls"); btn.disabled = true; btn.textContent = "Preparing…";
+      try {
+        if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+        const { questions, leaderboard } = await call({ action: "export" });
+        const wb = XLSX.utils.book_new();
+        const add = (rows, name, widths) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = widths.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name.replace(/[\\/?*[\]:]/g, "").slice(0, 31)); };
+        add([["#", "Type", "Question", "People"], ...questions.map((q, i) => [i + 1, NAMES[q.type], q.question, q.people])], "Summary", [4, 14, 70, 8]);
+        questions.forEach((q, i) => {
+          const top = [[q.question], [`${NAMES[q.type]} · ${q.people} ${q.type === "qa" ? "questions" : "people"}`], []];
+          let rows, w;
+          if (q.type === "poll" || q.type === "quiz") {
+            const total = q.votes.reduce((a, b) => a + b, 0), base = q.multi ? q.people : total;
+            rows = [q.type === "quiz" ? ["Option", "Answer", "Votes", "%", "Correct"] : ["Option", "Answer", "Votes", "%"],
+              ...q.options.map((o, j) => { const r = ["ABCDEF"[j], o, q.votes[j], base ? Math.round(q.votes[j] / base * 100) : 0]; if (q.type === "quiz") r.push(j === q.correct ? "✓" : ""); return r; })];
+            w = [8, 50, 8, 6, 8];
+          } else if (q.type === "scale") {
+            rows = [["Rating", "Votes"], ...q.votes.map((v, j) => [j + 1, v]), [], ["Average", q.average == null ? "" : Math.round(q.average * 100) / 100]];
+            if (q.minLabel || q.maxLabel) rows.push(["1 =", q.minLabel], [`${q.max} =`, q.maxLabel]);
+            w = [10, 30];
+          } else if (q.type === "cloud") { rows = [["Answer", "Count"], ...q.words.map(x => [x.text, x.n])]; w = [40, 8]; }
+          else if (q.type === "open") { rows = [["Answer", "Time"], ...q.items.slice().reverse().map(x => [x.text, new Date(x.t).toLocaleTimeString()])]; w = [80, 12]; }
+          else { rows = [["Question from students", "Likes", "Answered"], ...q.items.map(x => [x.text, x.votes, x.answered ? "✓" : ""])]; w = [80, 8, 10]; }
+          add([...top, ...rows], `Q${i + 1} ${NAMES[q.type]}`, w);
+        });
+        if (leaderboard.length) add([["Rank", "Name", "Points"], ...leaderboard.map((p, i) => [i + 1, p.name, p.score])], "Leaderboard", [6, 24, 10]);
+        XLSX.writeFile(wb, `live-session-${code}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      } catch (e) { alert("Couldn't make the Excel file. " + (e.message || "")); }
+      btn.disabled = false; btn.textContent = "⬇ Excel";
+    };
 
     // new question on the spot
     const dlg = $("dlg");
-    const syncDlg = () => { $("dO").hidden = $("dType").value !== "poll"; };
-    $("dType").onchange = syncDlg;
-    $("add").onclick = () => { $("dQ").value = ""; $("dO").value = ""; syncDlg(); dlg.showModal(); $("dQ").focus(); };
+    const opts = () => $("dO").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 6);
+    function syncDlg() {
+      const t = $("dType").value;
+      $("dO").hidden = !(t === "poll" || t === "quiz");
+      $("dQuiz").hidden = t !== "quiz"; $("dMulti").hidden = t !== "poll"; $("dScale").hidden = t !== "scale";
+      const cur = $("dCorrect").value;
+      $("dCorrect").innerHTML = opts().map((o, i) => `<option value="${i}">${"ABCDEF"[i]}: ${esc(o.slice(0, 30))}</option>`).join("") || `<option value="0">Write the options first</option>`;
+      if (cur && $("dCorrect").options[cur]) $("dCorrect").value = cur;
+    }
+    $("dType").onchange = syncDlg; $("dO").oninput = syncDlg;
+    $("add").onclick = () => { $("dQ").value = ""; $("dO").value = ""; $("dMultiCb").checked = false; syncDlg(); dlg.showModal(); $("dQ").focus(); };
     $("dCancel").onclick = () => dlg.close();
     $("dAsk").onclick = async () => {
-      const type = $("dType").value, question = $("dQ").value.trim();
-      const options = $("dO").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 6);
-      if (!question || (type === "poll" && options.length < 2)) { alert(type === "poll" ? "Write a question and at least two options." : "Write a question."); return; }
+      const type = $("dType").value, question = $("dQ").value.trim(), options = opts();
+      if (!question) { alert("Write a question."); return; }
+      if ((type === "poll" || type === "quiz") && options.length < 2) { alert("Write at least two options, one per line."); return; }
+      const q = { type, question };
+      if (type === "poll") Object.assign(q, { options, multi: $("dMultiCb").checked });
+      if (type === "quiz") Object.assign(q, { options, correct: +$("dCorrect").value, seconds: +$("dSec").value });
+      if (type === "scale") Object.assign(q, { max: +$("dMax").value, minLabel: $("dMinL").value.trim(), maxLabel: $("dMaxL").value.trim() });
+      if (type === "cloud") q.perStudent = 3;
+      if (type === "open") q.perStudent = 1;
       dlg.close();
-      await ask(type === "poll" ? { type, question, options } : { type, question, perStudent: 3 }, -1);
+      await ask(q, -1);
     };
 
     document.addEventListener("keydown", e => {
       if (dlg.open || e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
-      if (e.key === "ArrowRight") $("next").click();
+      if (e.key === "Escape" && !$("board").hidden) $("board").hidden = true;
+      else if (e.key === "ArrowRight") $("next").click();
       else if (e.key === "ArrowLeft") $("prev").click();
       else if (e.key.toLowerCase() === "f") $("fs").click();
       else if (e.key.toLowerCase() === "h") $("show").click();

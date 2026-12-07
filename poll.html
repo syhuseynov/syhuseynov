@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live poll and word cloud · Sema Yıldız Huseynov</title>
+  <title>Live activities · Sema Yıldız Huseynov</title>
   <meta name="description" content="Tools and templates for teachers.">
   <link rel="stylesheet" href="/styles.css">
   <style>
@@ -55,7 +55,27 @@
   </style>
   <style>
     .qcard { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: .9rem; }
-    .qcard.cloud { border-left-color: var(--mint); }
+    .qcard.cloud, .qcard.open { border-left-color: var(--mint); }
+    .qcard.quiz { border-left-color: var(--marker); }
+    .qcard.scale { border-left-color: #b36bff; }
+    .qcard.qa { border-left-color: #ff8a65; }
+    .seg { flex-wrap: wrap; }
+    .opts .o.q { grid-template-columns: 1.6rem 1fr auto auto; }
+    .opts .o.q label { font-size: .82rem; color: var(--muted); display: flex; gap: .25rem; align-items: center; white-space: nowrap; }
+    .opts .o.q input[type=radio] { accent-color: #2f8a57; }
+    .opts .o.q.right input[type=text] { border-color: #2f8a57; background: color-mix(in srgb, #2f8a57 8%, var(--bg)); }
+    .check { display: flex; gap: .45rem; align-items: center; font-size: .95rem; margin-top: .6rem; }
+    .check input { accent-color: var(--accent); }
+    .sets { display: grid; gap: .5rem; margin-top: .6rem; }
+    .set { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+    .set.current { border-color: var(--accent); }
+    .set b { font-size: 1.05rem; }
+    .set small { color: var(--muted); display: block; }
+    .set .acts { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .btn.small { font-size: .92rem; padding: .45rem 1rem; }
+    .titlein { width: 100%; font: inherit; font-size: 1.15rem; font-weight: 700; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    .bottom { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+    .ok { color: #2f8a57; font-weight: 600; }
     .qtop { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
     .qtop .num { font-family: var(--serif); font-weight: 800; font-size: 1.2rem; margin-right: .3rem; }
     .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
@@ -93,101 +113,265 @@
   <main class="wrap">
     <section class="page-head">
       <p style="margin:0 0 .6rem"><a href="/teacher-tools" style="text-decoration:none">← Teacher Tools</a></p>
-      <h1>Live poll and word cloud</h1>
-      <p>Students join from their phones with a short code. Their answers appear on the board as they come in.</p>
+      <h1>Live poll, quiz and word cloud</h1>
+      <p>Students join from their phones with a short code. Their answers appear on the board as they come in: polls, rating scales, word clouds, open answers, a timed quiz with a leaderboard, and questions from the class.</p>
     </section>
 
     <div class="setup">
+      <div class="step" id="setsBox">
+        <h2>Saved question sets</h2>
+        <p class="hint">Sets are saved on the site, so you can open this page on the classroom computer, pick a set and start.</p>
+        <div id="lock" hidden>
+          <div class="row"><input type="password" id="tkey" placeholder="Teacher key" autocomplete="current-password" style="min-width:16rem"><button class="btn small" id="unlock">Unlock</button></div>
+          <p class="hint" style="margin:.5rem 0 0">Same key as the quiz results page. This browser remembers it.</p>
+        </div>
+        <div id="setsWrap" hidden>
+          <div class="sets" id="sets"></div>
+          <p class="hint" style="margin:.7rem 0 0"><button class="btn ghost" id="newSet">＋ New set</button> <button class="btn ghost" id="lockBtn">Lock this browser</button></p>
+        </div>
+        <div class="err" id="setsErr"></div>
+      </div>
+
       <div class="step">
-        <h2>Your questions</h2>
-        <p class="hint">Prepare one or more questions. On the board you can go through them one by one, or add a new one on the spot.</p>
+        <h2>Questions</h2>
+        <p class="hint">Mix any types. On the board you go through them one by one, and you can add a new one on the spot.</p>
+        <input class="titlein" id="title" maxlength="80" placeholder="Set name, e.g. Unit 4 warm-up">
       </div>
       <div id="list"></div>
-      <div class="addrow">
-        <button class="btn ghost" data-add="poll">＋ Poll question</button>
-        <button class="btn ghost" data-add="cloud">＋ Word cloud question</button>
-      </div>
+      <div class="addrow" id="addrow"></div>
       <div class="err" id="err"></div>
-      <button class="btn" id="go">▶ Start live session</button>
-      <p class="hint" style="margin-top:1rem">Your questions are saved in this browser, so they'll be here next time.</p>
+      <div class="bottom">
+        <button class="btn" id="go">▶ Start live session</button>
+        <button class="btn ghost" id="save" style="font-size:1rem;padding:.75rem 1.2rem">💾 Save set</button>
+        <span id="saveMsg"></span>
+      </div>
     </div>
 
     <script type="module">
       const $ = id => document.getElementById(id);
       const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       const L = "ABCDEF";
-      let list;
-      try { list = JSON.parse(localStorage.getItem("live:draft")) || null; } catch {}
-      if (!Array.isArray(list) || !list.length) list = [
-        { type: "cloud", question: "What is one word that describes your weekend?", perStudent: 3 },
-        { type: "poll", question: "How confident do you feel about the present perfect?", options: ["Very confident", "Quite confident", "Not sure", "I need more practice"] },
-      ];
-      const save = () => { try { localStorage.setItem("live:draft", JSON.stringify(list)); } catch {} };
+      const TYPES = {
+        poll:  { name: "Poll", ph: "Your question" },
+        quiz:  { name: "Quiz", ph: "Quiz question with one correct answer" },
+        scale: { name: "Scale", ph: "e.g. How well do you understand the passive voice?" },
+        cloud: { name: "Word cloud", ph: "e.g. One word that describes your weekend" },
+        open:  { name: "Open answer", ph: "e.g. What was the most useful thing you learned today?" },
+        qa:    { name: "Q&A", ph: "e.g. Questions about the exam" },
+      };
+      const blank = type => ({
+        poll: { type, question: "", options: ["", ""], multi: false },
+        quiz: { type, question: "", options: ["", "", "", ""], correct: 0, seconds: 20 },
+        scale: { type, question: "", max: 5, minLabel: "Not at all", maxLabel: "Completely" },
+        cloud: { type, question: "", perStudent: 3 },
+        open: { type, question: "", perStudent: 1 },
+        qa: { type, question: "Your questions" },
+      }[type]);
 
+      // ---------- draft (kept in this browser) ----------
+      let draft;
+      try { draft = JSON.parse(localStorage.getItem("live:draft")); } catch {}
+      if (Array.isArray(draft)) draft = { title: "", list: draft };
+      if (!draft || !Array.isArray(draft.list) || !draft.list.length) draft = { title: "", list: [
+        { type: "cloud", question: "What is one word that describes your weekend?", perStudent: 3 },
+        { type: "poll", question: "How confident do you feel about the present perfect?", options: ["Very confident", "Quite confident", "Not sure", "I need more practice"], multi: false },
+        { type: "quiz", question: "Which sentence is correct?", options: ["She have finished.", "She has finished.", "She finished yet.", "She has finish."], correct: 1, seconds: 20 },
+      ] };
+      let dirty = false;
+      const save = () => { dirty = true; $("saveMsg").textContent = ""; try { localStorage.setItem("live:draft", JSON.stringify(draft)); } catch {} };
+
+      $("addrow").innerHTML = Object.entries(TYPES).map(([t, v]) => `<button class="btn ghost" data-add="${t}">＋ ${v.name}</button>`).join("");
+      $("title").value = draft.title || "";
+      $("title").oninput = () => { draft.title = $("title").value; save(); };
+
+      function optsHtml(q) {
+        const quiz = q.type === "quiz";
+        return `<div class="opts">${q.options.map((o, j) => `
+          <div class="o${quiz ? " q" : ""}${quiz && q.correct === j ? " right" : ""}"><b>${L[j]}</b><input type="text" data-opt="${j}" value="${esc(o)}" maxlength="120" placeholder="Option ${L[j]}">
+          ${quiz ? `<label><input type="radio" name="c${q._k}" data-correct="${j}" ${q.correct === j ? "checked" : ""}> correct</label>` : ""}
+          ${q.options.length > 2 ? `<button class="x" data-delopt="${j}" title="Remove option">✕</button>` : "<span></span>"}</div>`).join("")}
+          ${q.options.length < 6 ? `<button class="btn ghost" data-addopt style="justify-self:start;font-size:.85rem;padding:.25rem .7rem">＋ Option</button>` : ""}</div>`;
+      }
+      function extras(q) {
+        const sel = (f, vals, cur, fmt = v => v) => `<select data-f="${f}">${vals.map(v => `<option value="${v}" ${cur == v ? "selected" : ""}>${fmt(v)}</option>`).join("")}</select>`;
+        switch (q.type) {
+          case "poll": return optsHtml(q) + `<label class="check"><input type="checkbox" data-f="multi" ${q.multi ? "checked" : ""}> Students can choose more than one</label>`;
+          case "quiz": return optsHtml(q) + `<div class="row" style="margin-top:.6rem"><label>Time ${sel("seconds", [10, 15, 20, 30, 45, 60], q.seconds, v => v + " seconds")}</label><span class="hint" style="margin:0">Faster correct answers get more points.</span></div>`;
+          case "scale": return `<div class="row" style="margin-top:.6rem"><label>From 1 to ${sel("max", [5, 10], q.max)}</label>
+              <label>1 = <input type="text" data-f="minLabel" value="${esc(q.minLabel)}" maxlength="40" placeholder="Not at all"></label>
+              <label>${q.max} = <input type="text" data-f="maxLabel" value="${esc(q.maxLabel)}" maxlength="40" placeholder="Completely"></label></div>`;
+          case "cloud": return `<div class="row" style="margin-top:.6rem"><label>Each student can send ${sel("perStudent", [1, 2, 3], q.perStudent)} word(s)</label><span class="hint" style="margin:0">Same answers grow bigger.</span></div>`;
+          case "open": return `<div class="row" style="margin-top:.6rem"><label>Each student can send ${sel("perStudent", [1, 2, 3], q.perStudent)} answer(s)</label><span class="hint" style="margin:0">Answers appear as cards, no names.</span></div>`;
+          case "qa": return `<p class="hint" style="margin:.6rem 0 0">Students send questions and like each other's. The most liked rise to the top.</p>`;
+        }
+      }
+      let kc = 0;
       function draw() {
-        $("list").innerHTML = list.map((q, i) => `
+        $("list").innerHTML = draft.list.map((q, i) => { q._k = ++kc; return `
           <div class="qcard ${q.type}" data-i="${i}">
             <div class="qtop">
               <span class="num">${i + 1}</span>
-              <span class="seg"><button class="${q.type === "poll" ? "on" : ""}" data-type="poll">Poll</button><button class="${q.type === "cloud" ? "on" : ""}" data-type="cloud">Word cloud</button></span>
+              <span class="seg">${Object.entries(TYPES).map(([t, v]) => `<button class="${q.type === t ? "on" : ""}" data-type="${t}">${v.name}</button>`).join("")}</span>
               <span style="flex:1"></span>
               ${i > 0 ? `<button class="x" data-move="-1" title="Move up">↑</button>` : ""}
-              ${i < list.length - 1 ? `<button class="x" data-move="1" title="Move down">↓</button>` : ""}
+              ${i < draft.list.length - 1 ? `<button class="x" data-move="1" title="Move down">↓</button>` : ""}
               <button class="x" data-del title="Delete question">✕</button>
             </div>
-            <textarea data-f="question" placeholder="${q.type === "poll" ? "Your question" : "e.g. What comes to mind when you hear 'summer'?"}" maxlength="300">${esc(q.question)}</textarea>
-            ${q.type === "poll" ? `<div class="opts">${(q.options || ["", ""]).map((o, j) => `
-                <div class="o"><b>${L[j]}</b><input type="text" data-opt="${j}" value="${esc(o)}" maxlength="120" placeholder="Option ${L[j]}">
-                ${(q.options || []).length > 2 ? `<button class="x" data-delopt="${j}" title="Remove option">✕</button>` : "<span></span>"}</div>`).join("")}
-              ${(q.options || []).length < 6 ? `<button class="btn ghost" data-addopt style="justify-self:start;font-size:.85rem;padding:.25rem .7rem">＋ Option</button>` : ""}</div>`
-            : `<div class="row" style="margin-top:.6rem"><label>Each student can send
-                <select data-f="perStudent">${[1, 2, 3].map(n => `<option ${q.perStudent == n ? "selected" : ""}>${n}</option>`).join("")}</select> answer(s)</label>
-                <span class="hint" style="margin:0">Short answers: a word or a few words.</span></div>`}
-          </div>`).join("");
+            <textarea data-f="question" placeholder="${esc(TYPES[q.type].ph)}" maxlength="300">${esc(q.question)}</textarea>
+            ${extras(q)}
+          </div>`; }).join("");
       }
       draw();
 
+      const NUM = ["perStudent", "seconds", "max"];
       $("list").addEventListener("input", e => {
         const card = e.target.closest(".qcard"); if (!card) return;
-        const q = list[+card.dataset.i];
-        if (e.target.dataset.f) q[e.target.dataset.f] = e.target.dataset.f === "perStudent" ? +e.target.value : e.target.value;
+        const q = draft.list[+card.dataset.i], f = e.target.dataset.f;
+        if (f) q[f] = e.target.type === "checkbox" ? e.target.checked : NUM.includes(f) ? +e.target.value : e.target.value;
         if (e.target.dataset.opt !== undefined) q.options[+e.target.dataset.opt] = e.target.value;
+        if (e.target.dataset.correct !== undefined) { q.correct = +e.target.dataset.correct; card.querySelectorAll(".o").forEach((o, j) => o.classList.toggle("right", j === q.correct)); }
         save();
+        if (f === "max") draw();
       });
-      $("list").addEventListener("change", e => { if (e.target.dataset.f === "perStudent") { list[+e.target.closest(".qcard").dataset.i].perStudent = +e.target.value; save(); } });
       $("list").addEventListener("click", e => {
         const card = e.target.closest(".qcard"); if (!card) return;
-        const i = +card.dataset.i, q = list[i], t = e.target;
-        if (t.dataset.type) { q.type = t.dataset.type; if (q.type === "poll" && !q.options) q.options = ["", ""]; if (q.type === "cloud" && !q.perStudent) q.perStudent = 3; }
-        else if (t.dataset.del !== undefined) { if (list.length > 1 || confirm("Delete the only question?")) list.splice(i, 1); if (!list.length) list.push({ type: "poll", question: "", options: ["", ""] }); }
-        else if (t.dataset.move) { const j = i + +t.dataset.move; [list[i], list[j]] = [list[j], list[i]]; }
+        const i = +card.dataset.i, q = draft.list[i], t = e.target;
+        if (t.dataset.type) {
+          if (t.dataset.type === q.type) return;
+          const n = { ...blank(t.dataset.type), _k: q._k, question: q.question };
+          if (q.options && n.options) { n.options = q.options.slice(0, 6); while (n.options.length < 2) n.options.push(""); }
+          if (n.type === "quiz" && n.correct >= n.options.length) n.correct = 0;
+          draft.list[i] = n;
+        }
+        else if (t.dataset.del !== undefined) { if (!q.question.trim() || confirm("Delete this question?")) draft.list.splice(i, 1); if (!draft.list.length) draft.list.push(blank("poll")); }
+        else if (t.dataset.move) { const j = i + +t.dataset.move; [draft.list[i], draft.list[j]] = [draft.list[j], draft.list[i]]; }
         else if (t.dataset.addopt !== undefined) q.options.push("");
-        else if (t.dataset.delopt !== undefined) q.options.splice(+t.dataset.delopt, 1);
+        else if (t.dataset.delopt !== undefined) { const j = +t.dataset.delopt; q.options.splice(j, 1); if (q.type === "quiz") q.correct = q.correct === j ? 0 : q.correct > j ? q.correct - 1 : q.correct; }
         else return;
         save(); draw();
       });
-      document.querySelector(".addrow").addEventListener("click", e => {
+      $("addrow").addEventListener("click", e => {
         const type = e.target.dataset.add; if (!type) return;
-        list.push(type === "poll" ? { type, question: "", options: ["", ""] } : { type, question: "", perStudent: 3 });
+        draft.list.push(blank(type));
         save(); draw();
         document.querySelector(".qcard:last-child textarea")?.focus();
       });
 
-      $("go").onclick = async () => {
-        const err = $("err"); err.textContent = "";
-        const ready = list.map(q => ({ ...q, question: q.question.trim(), options: q.type === "poll" ? (q.options || []).map(o => o.trim()).filter(Boolean) : undefined }))
-          .filter(q => q.question && (q.type === "cloud" || q.options.length >= 2));
-        if (!ready.length) { err.textContent = "Write at least one question (polls need two options)."; return; }
-        if (ready.length < list.length && !confirm(`${list.length - ready.length} unfinished question(s) will be left out. Start anyway?`)) return;
-        $("go").disabled = true; $("go").textContent = "Starting…";
+      // keep only finished questions, cleaned for the server
+      function ready(list) {
+        return list.map(q => {
+          const { _k, ...c } = q;
+          c.question = (c.question || "").trim();
+          if (c.options) {
+            const keep = c.options.map((o, j) => [String(o).trim(), j]).filter(([o]) => o);
+            if (c.type === "quiz") c.correct = keep.findIndex(([, j]) => j === q.correct);
+            c.options = keep.map(([o]) => o);
+          }
+          return c;
+        }).filter(q => q.question && (!q.options || (q.options.length >= 2 && (q.type !== "quiz" || q.correct >= 0))));
+      }
+
+      async function post(body) {
+        const r = await fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw Object.assign(new Error(d.error || "Something went wrong. Try again."), { status: r.status });
+        return d;
+      }
+
+      async function start(questions, btn) {
+        const label = btn.textContent;
+        btn.disabled = true; btn.textContent = "Starting…";
         try {
-          const r = await fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", question: ready[0] }) });
-          const d = await r.json();
-          if (!r.ok) throw new Error(d.error || "Couldn't start. Try again.");
-          localStorage.setItem("live:session:" + d.code, JSON.stringify({ key: d.key, list: ready, idx: 0, started: Date.now() }));
+          const d = await post({ action: "create", question: questions[0] });
+          localStorage.setItem("live:session:" + d.code, JSON.stringify({ key: d.key, list: questions, idx: 0, started: Date.now() }));
           location.href = "/poll-board?r=" + d.code;
-        } catch (e) { err.textContent = e.message; $("go").disabled = false; $("go").textContent = "▶ Start live session"; }
+        } catch (e) { $("err").textContent = e.message; btn.disabled = false; btn.textContent = label; }
+      }
+
+      $("go").onclick = () => {
+        $("err").textContent = "";
+        const r = ready(draft.list);
+        if (!r.length) { $("err").textContent = "Write at least one finished question (polls and quizzes need two options, quizzes a correct answer)."; return; }
+        if (r.length < draft.list.length && !confirm(`${draft.list.length - r.length} unfinished question(s) will be left out. Start anyway?`)) return;
+        start(r, $("go"));
       };
+
+      // ---------- saved sets (on the server, behind the teacher key) ----------
+      let key = "";
+      try { key = localStorage.getItem("teacher-key") || ""; } catch {}
+      let sets = [];
+
+      function showLock(msg = "") {
+        $("lock").hidden = false; $("setsWrap").hidden = true; $("setsErr").textContent = msg;
+      }
+      async function loadSets() {
+        if (!key) return showLock();
+        try {
+          sets = (await post({ action: "sets", teacherKey: key })).sets;
+          $("lock").hidden = true; $("setsWrap").hidden = false; $("setsErr").textContent = "";
+          drawSets();
+        } catch (e) {
+          if (e.status === 401) { key = ""; try { localStorage.removeItem("teacher-key"); } catch {} return showLock("That key isn't right."); }
+          $("setsErr").textContent = e.message;
+        }
+      }
+      const when = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+      const kinds = qs => [...new Set(qs.map(q => TYPES[q.type]?.name))].join(", ");
+      function drawSets() {
+        $("sets").innerHTML = sets.length ? sets.map(s => `
+          <div class="set${s.id === draft.id ? " current" : ""}" data-id="${s.id}">
+            <div><b>${esc(s.title)}</b><small>${s.questions.length} question${s.questions.length > 1 ? "s" : ""} · ${esc(kinds(s.questions))} · saved ${when(s.updated)}</small></div>
+            <div class="acts">
+              <button class="btn small" data-act="start">▶ Start</button>
+              <button class="btn ghost" data-act="edit">Edit</button>
+              <button class="btn ghost" data-act="copy">Copy</button>
+              <button class="btn ghost" data-act="del">Delete</button>
+            </div>
+          </div>`).join("") : `<p class="hint" style="margin:0">No saved sets yet. Write your questions below and press “Save set”.</p>`;
+      }
+      $("unlock").onclick = async () => { key = $("tkey").value.trim(); if (!key) return; try { localStorage.setItem("teacher-key", key); } catch {} await loadSets(); };
+      $("tkey").onkeydown = e => { if (e.key === "Enter") $("unlock").click(); };
+      $("lockBtn").onclick = () => { key = ""; try { localStorage.removeItem("teacher-key"); } catch {} $("tkey").value = ""; showLock(); };
+      const replaceOk = () => !dirty || !draft.list.some(q => q.question?.trim()) || confirm("Replace the questions in the editor? Unsaved changes will be lost.");
+      $("newSet").onclick = () => {
+        if (!replaceOk()) return;
+        draft = { title: "", list: [blank("poll")] }; $("title").value = ""; save(); dirty = false; draw(); drawSets();
+        $("title").focus();
+      };
+      $("sets").addEventListener("click", async e => {
+        const act = e.target.dataset.act; if (!act) return;
+        const s = sets.find(x => x.id === e.target.closest(".set").dataset.id); if (!s) return;
+        if (act === "start") return start(s.questions, e.target);
+        if (act === "edit" || act === "copy") {
+          if (!replaceOk()) return;
+          draft = { id: act === "edit" ? s.id : undefined, title: act === "edit" ? s.title : s.title + " (copy)", list: JSON.parse(JSON.stringify(s.questions)) };
+          $("title").value = draft.title; save(); dirty = false; draw(); drawSets();
+          $("title").scrollIntoView({ behavior: "smooth", block: "center" });
+          $("saveMsg").innerHTML = act === "edit" ? `<span class="hint">Editing “${esc(s.title)}”. Press Save set when you're done.</span>` : `<span class="hint">This is a copy. Save it to keep it.</span>`;
+          return;
+        }
+        if (act === "del") {
+          if (!confirm(`Delete the set “${s.title}”? This can't be undone.`)) return;
+          try { await post({ action: "deleteSet", teacherKey: key, id: s.id }); if (draft.id === s.id) { delete draft.id; save(); } await loadSets(); }
+          catch (err) { $("setsErr").textContent = err.message; }
+        }
+      });
+      $("save").onclick = async () => {
+        $("err").textContent = "";
+        if (!key) { showLock("Unlock with your teacher key to save sets."); $("setsBox").scrollIntoView({ behavior: "smooth" }); $("tkey").focus(); return; }
+        const r = ready(draft.list);
+        if (!r.length) { $("err").textContent = "Write at least one finished question before saving."; return; }
+        if (!draft.title.trim()) { $("title").focus(); $("err").textContent = "Give the set a name first."; return; }
+        $("save").disabled = true;
+        try {
+          const d = await post({ action: "saveSet", teacherKey: key, id: draft.id, title: draft.title, questions: r });
+          draft.id = d.id; save(); dirty = false;
+          $("saveMsg").innerHTML = `<span class="ok">Saved “${esc(d.title)}” (${d.count} question${d.count > 1 ? "s" : ""}).</span>`;
+          await loadSets();
+        } catch (e) { $("err").textContent = e.message; }
+        $("save").disabled = false;
+      };
+      loadSets();
     </script>
   </main>
   <footer>
