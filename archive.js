@@ -67,25 +67,7 @@ const ARCHIVE = {
   ],
 
   "teacher-tools": [
-    // Prompts, templates, apps and tools for other teachers.
-    {
-      title: "Jeopardy game creator",
-      link: "/jeopardy",
-      description: "Two ways to make a game: let AI write multiple-choice questions for your level and topics, or upload your own questions from the Excel template. Edit any question, then run the game on the board with your teams.",
-      tags: ["Game", "AI", "Excel", "Grammar", "Vocabulary"]
-    },
-    {
-      title: "Speaking questions",
-      link: "/speaking",
-      description: "Show one speaking question at a time on the board, with three prompts and a 2-minute timer, then move on to the next student. Make the questions with AI or upload your own from the Excel template.",
-      tags: ["Speaking", "AI", "Excel"]
-    },
-    {
-      title: "Live poll and word cloud",
-      link: "/poll",
-      description: "Ask a question on the board; students answer from their phones with a 5-letter code or QR. Poll results show as live bars, short answers build a word cloud. You can hide any answer.",
-      tags: ["Live", "Speaking", "Warm-up"]
-    },
+    // Extra items for Teacher Tools (the three tools themselves are big buttons on the page).
   ]
 };
 
@@ -144,6 +126,7 @@ const ARCHIVE = {
       return [i.title, i.description, ...(i.tags || [])].join(" ").toLowerCase().includes(q);
     });
 
+    if (!items.length && "hideEmpty" in list.dataset) { list.hidden = true; return; }
     if (!items.length) {
       list.innerHTML = '<div class="empty">Nothing here yet. New items will show up here.</div>';
       return;

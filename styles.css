@@ -45,6 +45,7 @@
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -273,6 +274,51 @@ nav a.nav-screen:hover { background: var(--accent-ink); color: #fff; }
 .tile { display: block; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.3rem; text-decoration: none; color: var(--ink); }
 .tile h2 { margin: .4rem 0 .3rem; }
 .tile p { margin: 0; color: var(--muted); }
+
+/* ---------- Teacher Tools: big tool buttons ---------- */
+.toolgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.1rem; padding: .4rem 0 3.5rem; }
+.toolbtn {
+  display: flex; flex-direction: column; gap: .5rem;
+  min-height: 250px;
+  padding: 1.6rem 1.6rem 1.7rem;
+  border-radius: 24px;
+  text-decoration: none;
+  color: #0e1b4d;
+  position: relative;
+  overflow: hidden;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.toolbtn:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -22px rgba(14, 27, 77, .55); color: inherit; }
+.toolbtn:active { transform: translateY(-1px); }
+.toolbtn .ticon {
+  width: 3.6rem; height: 3.6rem;
+  display: grid; place-items: center;
+  font-size: 1.9rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .55);
+  margin-bottom: auto;
+}
+.toolbtn .tname { font-family: var(--serif); font-weight: 800; font-size: clamp(1.6rem, 2.6vw, 2rem); line-height: 1.1; letter-spacing: -.01em; margin-top: 1.4rem; }
+.toolbtn .tdesc { font-size: 1rem; line-height: 1.5; opacity: .85; max-width: 32ch; }
+.toolbtn::after {
+  content: "Open";
+  position: absolute; top: 1.6rem; right: 1.6rem;
+  font-weight: 700; font-size: .9rem;
+  padding: .3rem .85rem; border-radius: 999px;
+  background: rgba(255, 255, 255, .6);
+  opacity: 0; transform: translateX(-6px);
+  transition: opacity .18s, transform .18s;
+}
+.toolbtn:hover::after, .toolbtn:focus-visible::after { opacity: 1; transform: none; }
+.t-jeopardy { background: var(--marker); }
+.t-speaking { background: #2f4bff; color: #fff; }
+.t-speaking:hover { color: #fff; }
+.t-speaking .ticon, .t-speaking::after { background: rgba(255, 255, 255, .18); color: #fff; }
+.t-poll { background: #19b99a; color: #06241e; }
+@media (prefers-color-scheme: dark) {
+  .t-speaking { background: #4a62ff; }
+  .t-poll { background: #3fd8b9; }
+}
 
 /* ---------- Archive lists ---------- */
 .tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1.2rem; }

@@ -29,16 +29,30 @@
   <main class="wrap">
     <section class="page-head">
       <h1>Teacher Tools</h1>
-      <p>Things I've made or use myself that other teachers might find handy.</p>
-      <p style="margin-top:1rem"><a class="chip" href="/jeopardy" style="text-decoration:none;background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:600">🎯 Jeopardy game creator</a>
-        <a class="chip" href="/speaking" style="text-decoration:none;background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:600;margin-left:.4rem">🎤 Speaking questions</a>
-        <a class="chip" href="/poll" style="text-decoration:none;background:var(--accent);color:var(--paper);border-color:var(--accent);font-weight:600;margin-left:.4rem">📊 Live poll and word cloud</a></p>
+      <p>Tools I've built for my own classes. Open one and it's ready to use on the board.</p>
     </section>
-    <div class="tools">
+    <div class="toolgrid">
+      <a class="toolbtn t-jeopardy" href="/jeopardy">
+        <span class="ticon" aria-hidden="true">🎯</span>
+        <span class="tname">Jeopardy game</span>
+        <span class="tdesc">A team quiz game for the board. AI writes the questions for your level, or upload your own from Excel.</span>
+      </a>
+      <a class="toolbtn t-speaking" href="/speaking">
+        <span class="ticon" aria-hidden="true">🎤</span>
+        <span class="tname">Speaking questions</span>
+        <span class="tdesc">One question per student with three prompts and a timer. Moves on to the next student when time is up.</span>
+      </a>
+      <a class="toolbtn t-poll" href="/poll">
+        <span class="ticon" aria-hidden="true">📊</span>
+        <span class="tname">Live poll and word cloud</span>
+        <span class="tdesc">Students answer from their phones with a code. Results appear on the board as they come in.</span>
+      </a>
+    </div>
+    <div class="tools" hidden>
       <input id="search" type="search" placeholder="Search…" aria-label="Search this page">
       <div id="chips" class="tools"></div>
     </div>
-    <div id="items" class="items" data-section="teacher-tools"></div>
+    <div id="items" class="items" data-section="teacher-tools" data-hide-empty></div>
   </main>
   <footer>
     <div class="wrap">© Sema Yıldız Huseynov · <a href="mailto:syhuseynov@gmail.com">syhuseynov@gmail.com</a> · <a href="https://orcid.org/0000-0003-3479-3195" target="_blank" rel="noopener">ORCID</a> · <a href="/results">🔒 Quiz results</a></div>
