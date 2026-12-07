@@ -49,7 +49,7 @@ const ARCHIVE = {
     {
       title: "UNED: Uygulama Modeli, Açıklık ve Sürdürülebilirlik",
       date: "Aralık 2026",
-      description: "İspanya'nın uzaktan eğitim üniversitesi UNED'in uygulama modeli, açıklığı ve sürdürülebilirliği; Anadolu Üniversitesi Açıköğretim Sistemi ile karşılaştırma. Uzaktan Eğitim Doktora Programı.",
+      description: "İspanya'nın uzaktan eğitim üniversitesi UNED'in uygulama modeli, açıklığı ve sürdürülebilirliği; Anadolu Üniversitesi Açıköğretim Sistemi ile karşılaştırma. UZE627 Açık ve Uzaktan Öğrenmenin Felsefesi.",
       slides: "files/slides/uned-model.pdf",
       tags: ["Uzaktan eğitim", "Açık üniversiteler"]
     }
