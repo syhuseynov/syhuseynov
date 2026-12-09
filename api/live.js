@@ -168,26 +168,76 @@ export async function POST(request) {
   try { b = await request.json(); } catch { return json({ error: "Bad request" }, 400); }
   const code = String(b.code || "").toUpperCase();
 
-  // ---------- Saved question sets (teacher key needed) ----------
-  if (["sets", "saveSet", "deleteSet"].includes(b.action)) {
-    if (!isTeacher(b.teacherKey)) return json({ error: "That key isn't right." }, 401);
-    const SETS = "live:sets";
+  // ---------- Saved question sets ----------
+  // Anyone can save a set and gets a short set key for it. The set key opens,
+  // edits and deletes that one set. The teacher key (TEACHER_KEY) sees all sets.
+  if (["sets", "openSet", "saveSet", "deleteSet"].includes(b.action)) {
+    const SETS = "live:sets", KEYS = "live:setkeys";
+    const admin = isTeacher(b.teacherKey);
+    const parse = (v) => (typeof v === "string" ? JSON.parse(v) : v);
+    const setKey = String(b.setKey || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    async function newKey(id) {
+      for (let i = 0; i < 8; i++) {
+        const key = rnd(6, ALPHABET);
+        if (await redis.hsetnx(KEYS, key, id)) return key;
+      }
+      throw new Error("no key");
+    }
+    async function byKey(key) {
+      if (!/^[A-Z2-9]{6}$/.test(key)) return null;
+      const id = await redis.hget(KEYS, key);
+      if (!id) return null;
+      const v = await redis.hget(SETS, String(id));
+      return v ? { id: String(id), ...parse(v) } : null;
+    }
+
     if (b.action === "sets") {
+      if (!admin) return json({ error: "That key isn't right." }, 401);
       const all = (await redis.hgetall(SETS)) || {};
-      const sets = Object.entries(all).map(([id, v]) => ({ id, ...(typeof v === "string" ? JSON.parse(v) : v) }))
-        .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+      const sets = [];
+      for (const [id, v] of Object.entries(all)) {
+        const set = { id, ...parse(v) };
+        if (!set.key) { set.key = await newKey(id); const { id: _, ...rest } = set; await redis.hset(SETS, { [id]: JSON.stringify(rest) }); }
+        sets.push(set);
+      }
+      sets.sort((x, y) => (y.updated || 0) - (x.updated || 0));
       return json({ sets });
     }
+
+    if (b.action === "openSet") {
+      const set = await byKey(setKey);
+      if (!set) return json({ error: "No set has that key. Check the letters and try again." }, 404);
+      return json({ set });
+    }
+
     if (b.action === "saveSet") {
       const title = str(b.title, 80) || "Untitled set";
       const questions = (Array.isArray(b.questions) ? b.questions : []).slice(0, 40).map(cleanQuestion).filter(Boolean);
       if (!questions.length) return json({ error: "Add at least one finished question before saving." }, 400);
-      const id = /^s[a-z0-9]{6,20}$/.test(String(b.id || "")) ? b.id : "s" + rnd(10, "abcdefghjkmnpqrstuvwxyz23456789");
-      await redis.hset(SETS, { [id]: JSON.stringify({ title, questions, updated: Date.now() }) });
-      return json({ id, title, count: questions.length });
+      let id = null, key = null;
+      if (b.id && /^s[a-z0-9]{6,20}$/.test(String(b.id))) {
+        const old = await redis.hget(SETS, String(b.id));
+        if (old) {
+          const o = parse(old);
+          if (admin || (o.key && o.key === setKey)) { id = String(b.id); key = o.key || null; }
+          else return json({ error: "Only the person with this set's key can change it. Use “Save as new” instead." }, 403);
+        }
+      }
+      if (!id) id = "s" + rnd(10, "abcdefghjkmnpqrstuvwxyz23456789");
+      if (!key) key = await newKey(id);
+      await redis.hset(SETS, { [id]: JSON.stringify({ title, questions, updated: Date.now(), key }) });
+      return json({ id, key, title, count: questions.length });
     }
+
     if (b.action === "deleteSet") {
-      await redis.hdel(SETS, String(b.id || ""));
+      const v = await redis.hget(SETS, String(b.id || ""));
+      if (!v) return json({ ok: true });
+      const o = parse(v);
+      if (!admin && !(o.key && o.key === setKey)) return json({ error: "Only the person with this set's key can delete it." }, 403);
+      const p = redis.pipeline();
+      p.hdel(SETS, String(b.id));
+      if (o.key) p.hdel(KEYS, o.key);
+      await p.exec();
       return json({ ok: true });
     }
   }

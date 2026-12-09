@@ -76,6 +76,10 @@
     .titlein { width: 100%; font: inherit; font-size: 1.15rem; font-weight: 700; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
     .bottom { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
     .ok { color: #2f8a57; font-weight: 600; }
+    .skey { font-family: var(--serif); font-weight: 800; letter-spacing: .14em; background: var(--marker, #ffd54a); color: #1b1b1b; border-radius: 8px; padding: .05rem .5rem; font-size: .95rem; }
+    .keybox { margin-top: 1rem; padding: 1rem 1.2rem; border: 2px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
+    .keybox .skey { font-size: 1.8rem; padding: .1rem .7rem; }
+    .tag { font-size: .78rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .05rem .5rem; margin-left: .4rem; }
     .qtop { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
     .qtop .num { font-family: var(--serif); font-weight: 800; font-size: 1.2rem; margin-right: .3rem; }
     .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
@@ -120,14 +124,14 @@
     <div class="setup">
       <div class="step" id="setsBox">
         <h2>Saved question sets</h2>
-        <p class="hint">Sets are saved on the site, so you can open this page on the classroom computer, pick a set and start.</p>
-        <div id="lock" hidden>
+        <p class="hint">Every saved set gets its own set key. On the classroom computer, type the key here and press Start.</p>
+        <div class="row"><input type="text" id="openKey" placeholder="Set key, e.g. K7M2QX" maxlength="8" autocomplete="off" style="min-width:12rem;text-transform:uppercase;letter-spacing:.12em;font-weight:700"><button class="btn small" id="openBtn">Open</button></div>
+        <div class="sets" id="sets"></div>
+        <p class="hint" style="margin:.8rem 0 0"><button class="btn ghost" id="newSet">＋ New set</button>
+          <button class="btn ghost" id="adminBtn">🔒 Teacher key</button></p>
+        <div id="lock" hidden style="margin-top:.6rem">
           <div class="row"><input type="password" id="tkey" placeholder="Teacher key" autocomplete="current-password" style="min-width:16rem"><button class="btn small" id="unlock">Unlock</button></div>
-          <p class="hint" style="margin:.5rem 0 0">Same key as the quiz results page. This browser remembers it.</p>
-        </div>
-        <div id="setsWrap" hidden>
-          <div class="sets" id="sets"></div>
-          <p class="hint" style="margin:.7rem 0 0"><button class="btn ghost" id="newSet">＋ New set</button> <button class="btn ghost" id="lockBtn">Lock this browser</button></p>
+          <p class="hint" style="margin:.5rem 0 0">With the teacher key you see every saved set, and you can edit or delete any of them.</p>
         </div>
         <div class="err" id="setsErr"></div>
       </div>
@@ -143,8 +147,10 @@
       <div class="bottom">
         <button class="btn" id="go">▶ Start live session</button>
         <button class="btn ghost" id="save" style="font-size:1rem;padding:.75rem 1.2rem">💾 Save set</button>
+        <button class="btn ghost" id="saveNew" style="font-size:1rem;padding:.75rem 1.2rem" hidden>Save as new set</button>
         <span id="saveMsg"></span>
       </div>
+      <div class="keybox" id="keyBox" hidden></div>
     </div>
 
     <script type="module">
@@ -296,81 +302,125 @@
         start(r, $("go"));
       };
 
-      // ---------- saved sets (on the server, behind the teacher key) ----------
-      let key = "";
-      try { key = localStorage.getItem("teacher-key") || ""; } catch {}
+      // ---------- saved sets: each has its own set key; the teacher key sees all ----------
+      let admin = "";
+      try { admin = localStorage.getItem("teacher-key") || ""; } catch {}
+      let mine = [];
+      try { mine = JSON.parse(localStorage.getItem("live:mykeys")) || []; } catch {}
+      const saveMine = () => { try { localStorage.setItem("live:mykeys", JSON.stringify(mine)); } catch {} };
+      const remember = k => { if (k && !mine.includes(k)) { mine.unshift(k); saveMine(); } };
       let sets = [];
 
-      function showLock(msg = "") {
-        $("lock").hidden = false; $("setsWrap").hidden = true; $("setsErr").textContent = msg;
-      }
       async function loadSets() {
-        if (!key) return showLock();
-        try {
-          sets = (await post({ action: "sets", teacherKey: key })).sets;
-          $("lock").hidden = true; $("setsWrap").hidden = false; $("setsErr").textContent = "";
-          drawSets();
-        } catch (e) {
-          if (e.status === 401) { key = ""; try { localStorage.removeItem("teacher-key"); } catch {} return showLock("That key isn't right."); }
-          $("setsErr").textContent = e.message;
+        $("setsErr").textContent = "";
+        $("adminBtn").textContent = admin ? "🔓 Teacher view on · Lock" : "🔒 Teacher key";
+        if (admin) {
+          try { sets = (await post({ action: "sets", teacherKey: admin })).sets; return drawSets(); }
+          catch (e) {
+            if (e.status === 401) { admin = ""; try { localStorage.removeItem("teacher-key"); } catch {} $("adminBtn").textContent = "🔒 Teacher key"; $("setsErr").textContent = "That teacher key isn't right."; }
+            else $("setsErr").textContent = e.message;
+          }
         }
+        const found = [];
+        for (const k of mine) {
+          try { found.push((await post({ action: "openSet", setKey: k })).set); }
+          catch (e) { if (e.status === 404) { mine = mine.filter(x => x !== k); saveMine(); } }
+        }
+        sets = found; drawSets();
       }
       const when = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
       const kinds = qs => [...new Set(qs.map(q => TYPES[q.type]?.name))].join(", ");
       function drawSets() {
-        $("sets").innerHTML = sets.length ? sets.map(s => `
+        $("sets").innerHTML = sets.length ? (admin ? `<p class="hint" style="margin:.6rem 0 0">All saved sets (${sets.length}):</p>` : `<p class="hint" style="margin:.6rem 0 0">Sets opened on this browser:</p>`) + sets.map(s => `
           <div class="set${s.id === draft.id ? " current" : ""}" data-id="${s.id}">
-            <div><b>${esc(s.title)}</b><small>${s.questions.length} question${s.questions.length > 1 ? "s" : ""} · ${esc(kinds(s.questions))} · saved ${when(s.updated)}</small></div>
+            <div><b>${esc(s.title)}</b> <span class="skey">${esc(s.key || "")}</span><small>${s.questions.length} question${s.questions.length > 1 ? "s" : ""} · ${esc(kinds(s.questions))} · saved ${when(s.updated)}</small></div>
             <div class="acts">
               <button class="btn small" data-act="start">▶ Start</button>
               <button class="btn ghost" data-act="edit">Edit</button>
               <button class="btn ghost" data-act="copy">Copy</button>
               <button class="btn ghost" data-act="del">Delete</button>
+              ${admin ? "" : `<button class="btn ghost" data-act="forget" title="Remove from this list. The set stays saved.">Hide</button>`}
             </div>
-          </div>`).join("") : `<p class="hint" style="margin:0">No saved sets yet. Write your questions below and press “Save set”.</p>`;
+          </div>`).join("") : "";
       }
-      $("unlock").onclick = async () => { key = $("tkey").value.trim(); if (!key) return; try { localStorage.setItem("teacher-key", key); } catch {} await loadSets(); };
+      async function openByKey() {
+        const k = $("openKey").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (k.length !== 6) { $("setsErr").textContent = "A set key has 6 letters and numbers."; return; }
+        try {
+          const { set } = await post({ action: "openSet", setKey: k });
+          remember(set.key); $("openKey").value = "";
+          if (!sets.some(x => x.id === set.id)) sets.unshift(set);
+          $("setsErr").textContent = ""; drawSets();
+        } catch (e) { $("setsErr").textContent = e.message; }
+      }
+      $("openBtn").onclick = openByKey;
+      $("openKey").onkeydown = e => { if (e.key === "Enter") openByKey(); };
+      $("adminBtn").onclick = () => {
+        if (admin) { admin = ""; try { localStorage.removeItem("teacher-key"); } catch {} $("lock").hidden = true; loadSets(); return; }
+        $("lock").hidden = !$("lock").hidden; if (!$("lock").hidden) $("tkey").focus();
+      };
+      $("unlock").onclick = async () => { const k = $("tkey").value.trim(); if (!k) return; admin = k; try { localStorage.setItem("teacher-key", k); } catch {} $("tkey").value = ""; $("lock").hidden = true; await loadSets(); };
       $("tkey").onkeydown = e => { if (e.key === "Enter") $("unlock").click(); };
-      $("lockBtn").onclick = () => { key = ""; try { localStorage.removeItem("teacher-key"); } catch {} $("tkey").value = ""; showLock(); };
+
       const replaceOk = () => !dirty || !draft.list.some(q => q.question?.trim()) || confirm("Replace the questions in the editor? Unsaved changes will be lost.");
+      function syncSaveButtons() {
+        $("save").textContent = draft.id ? "💾 Save changes" : "💾 Save set";
+        $("saveNew").hidden = !draft.id;
+      }
       $("newSet").onclick = () => {
         if (!replaceOk()) return;
-        draft = { title: "", list: [blank("poll")] }; $("title").value = ""; save(); dirty = false; draw(); drawSets();
+        draft = { title: "", list: [blank("poll")] }; $("title").value = ""; save(); dirty = false; draw(); drawSets(); syncSaveButtons();
+        $("keyBox").hidden = true; $("saveMsg").textContent = "";
         $("title").focus();
       };
       $("sets").addEventListener("click", async e => {
         const act = e.target.dataset.act; if (!act) return;
         const s = sets.find(x => x.id === e.target.closest(".set").dataset.id); if (!s) return;
         if (act === "start") return start(s.questions, e.target);
+        if (act === "forget") { mine = mine.filter(x => x !== s.key); saveMine(); sets = sets.filter(x => x.id !== s.id); return drawSets(); }
         if (act === "edit" || act === "copy") {
           if (!replaceOk()) return;
-          draft = { id: act === "edit" ? s.id : undefined, title: act === "edit" ? s.title : s.title + " (copy)", list: JSON.parse(JSON.stringify(s.questions)) };
-          $("title").value = draft.title; save(); dirty = false; draw(); drawSets();
+          const edit = act === "edit";
+          draft = { id: edit ? s.id : undefined, setKey: edit ? s.key : undefined, title: edit ? s.title : s.title + " (copy)", list: JSON.parse(JSON.stringify(s.questions)) };
+          $("title").value = draft.title; save(); dirty = false; draw(); drawSets(); syncSaveButtons(); $("keyBox").hidden = true;
           $("title").scrollIntoView({ behavior: "smooth", block: "center" });
-          $("saveMsg").innerHTML = act === "edit" ? `<span class="hint">Editing “${esc(s.title)}”. Press Save set when you're done.</span>` : `<span class="hint">This is a copy. Save it to keep it.</span>`;
+          $("saveMsg").innerHTML = edit ? `<span class="hint">Editing “${esc(s.title)}”. Press Save changes when you're done.</span>` : `<span class="hint">This is a copy. Save it to get its own set key.</span>`;
           return;
         }
         if (act === "del") {
           if (!confirm(`Delete the set “${s.title}”? This can't be undone.`)) return;
-          try { await post({ action: "deleteSet", teacherKey: key, id: s.id }); if (draft.id === s.id) { delete draft.id; save(); } await loadSets(); }
-          catch (err) { $("setsErr").textContent = err.message; }
+          try {
+            await post({ action: "deleteSet", id: s.id, setKey: s.key, teacherKey: admin || undefined });
+            mine = mine.filter(x => x !== s.key); saveMine();
+            if (draft.id === s.id) { delete draft.id; delete draft.setKey; save(); syncSaveButtons(); }
+            sets = sets.filter(x => x.id !== s.id); drawSets();
+          } catch (err) { $("setsErr").textContent = err.message; }
         }
       });
-      $("save").onclick = async () => {
+      async function saveSet(asNew) {
         $("err").textContent = "";
-        if (!key) { showLock("Unlock with your teacher key to save sets."); $("setsBox").scrollIntoView({ behavior: "smooth" }); $("tkey").focus(); return; }
         const r = ready(draft.list);
         if (!r.length) { $("err").textContent = "Write at least one finished question before saving."; return; }
         if (!draft.title.trim()) { $("title").focus(); $("err").textContent = "Give the set a name first."; return; }
-        $("save").disabled = true;
+        if (asNew) { delete draft.id; delete draft.setKey; }
+        $("save").disabled = $("saveNew").disabled = true;
         try {
-          const d = await post({ action: "saveSet", teacherKey: key, id: draft.id, title: draft.title, questions: r });
-          draft.id = d.id; save(); dirty = false;
+          const d = await post({ action: "saveSet", id: draft.id, setKey: draft.setKey, teacherKey: admin || undefined, title: draft.title, questions: r });
+          const fresh = !draft.id;
+          draft.id = d.id; draft.setKey = d.key; save(); dirty = false; remember(d.key);
           $("saveMsg").innerHTML = `<span class="ok">Saved “${esc(d.title)}” (${d.count} question${d.count > 1 ? "s" : ""}).</span>`;
+          $("keyBox").hidden = false;
+          $("keyBox").innerHTML = `${fresh ? "<b>Your set key</b>" : "<b>Set key</b>"} <span class="skey">${esc(d.key)}</span>
+            <p class="hint" style="margin:.6rem 0 0">Write it down. On any computer, open <b>syhuseynov.vercel.app/poll</b>, type this key and press Start. The key also lets you edit or delete this set, so share it only with people who should.</p>`;
+          syncSaveButtons();
           await loadSets();
+          if (!sets.some(x => x.id === d.id)) { sets.unshift({ id: d.id, key: d.key, title: d.title, questions: r, updated: Date.now() }); drawSets(); }
         } catch (e) { $("err").textContent = e.message; }
-        $("save").disabled = false;
-      };
+        $("save").disabled = $("saveNew").disabled = false;
+      }
+      $("save").onclick = () => saveSet(false);
+      $("saveNew").onclick = () => saveSet(true);
+      syncSaveButtons();
       loadSets();
     </script>
   </main>
